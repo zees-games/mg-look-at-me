@@ -361,7 +361,8 @@ func _draw_world(prefix: String, at: Transform3D) -> void:
 		GSLog.warn(CHANNEL, "the world was not drawn", {"prefix": prefix, "why": read.error.message if not read.ok else "the level is gone"})
 		return
 
-	var _drawn := GSMapDrawnWorld.attach(self, read.value as GSMapBspMesh, {"transform": at, "surfaces_root": GSMapSurfaces.DEFAULT_ROOT, "probes": 0, "cull": false})
+	# Over frames while a closed load gate covers the level ([GSMapSlicedBuild]); `--map_slice_ms=0` builds in one.
+	var _drawn: GSMapDrawnWorld = await GSMapSlicedBuild.drawn(self, read.value as GSMapBspMesh, {"transform": at, "surfaces_root": GSMapSurfaces.DEFAULT_ROOT, "probes": 0, "cull": false})
 
 
 ## Boards nailed over a converted map's doorway the level does not use: [x, z, side, width, y].
