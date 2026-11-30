@@ -11,6 +11,8 @@ func _ready() -> void:
 	platform.name = "Platform"
 	platform.spawned_fn = func() -> bool: return player != null and camera != null and camera.current
 	platform.scoreboard_action = LmBindings.SCOREBOARD
+	# GameSpice Game compiles the map's world and prop shaders behind the loading cover.
+	platform.use_world_shader_warm = true
 	add_child(platform)
 	link = platform.link as Node
 	_offline = platform.offline
