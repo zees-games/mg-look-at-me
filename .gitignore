@@ -81,3 +81,4 @@ tools/__pycache__/
 # godot-sqlite comes from gs-bot tools/fetch_sqlite.sh
 /addons/godot-sqlite
 /addons/gs_mobile
+/local_packs/
