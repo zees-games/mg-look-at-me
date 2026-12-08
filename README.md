@@ -186,3 +186,16 @@ Every game, its maps and its servers: [zeesgames.com](https://zeesgames.com).
 
 ## License
 MIT. See [LICENSE](LICENSE). The Kenney and Quaternius art and sounds are CC0, which is public domain.
+
+## Status: work in progress
+
+Look At Me is still a big work in progress and in active development. A lot of features work, but it is not ready for general release or use yet: expect rough edges, crashes and breaking changes. No dates are promised. The game and GameSpice already form a very large codebase (this repository alone has roughly 17k lines of GDScript, built on roughly 45 GameSpice addons, and there are many more games), and that size is a big part of why things take time to finish and polish.
+
+| Works today | Not ready yet |
+| --- | --- |
+| A 32-level dark house with walking witches | Needs the GameSpice addons: the repository alone does not run, use [gs-bootstrap](https://github.com/gamespice-platform/bootstrap) to link them (without them Godot fails on press play) |
+| Local online play and a dedicated server (`./game.sh online`, `./game.sh server`) | lam-maps is not published yet because a licence question is open |
+| Levels from lam-maps |  |
+| A full headless test suite (`./game.sh test`) |  |
+
+Report problems on the [issue tracker](https://github.com/zees-games/mg-look-at-me/issues).
