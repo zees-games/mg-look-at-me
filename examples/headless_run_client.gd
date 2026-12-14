@@ -41,6 +41,7 @@ func _test_the_client_settings() -> void:
 	escape.pressed = true
 	client.call("_unhandled_input", escape)
 	_check(settings != null and settings.is_open(), "and Escape opens them")
+	_check(client.get("map_import") != null, "a dropped map folder or zip is taken (GSMapImport is installed)")
 	settings.close()
 	var self_player: Object = client.get("player")
 	# Your own view is first person, so no figure is drawn yet: give it one as the third-person view does.

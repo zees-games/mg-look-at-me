@@ -244,6 +244,7 @@ func _build_settings() -> void:
 
 	board = platform.board as GSMenuScoreboard
 	_dress_board()
+	_wire_map_import()
 	_refresh_key_line()
 
 
@@ -686,3 +687,16 @@ static func new_chat() -> GSGameChatClient:
 	if GSPlatform.has_touch():
 		box.window_settings = {"max_lines": 3, "width": 200.0, "margin_left": 12.0, "margin_bottom": 8.0}
 	return box
+
+
+## Maps from the player's own disk (gs-map's GSMapImport, API 52): a folder or .zip dropped on the window, and the
+## "Import a map" row in the settings menu's General page.
+var map_import: GSMapImport = null
+
+
+func _wire_map_import() -> void:
+	if map_import != null:
+		return
+	map_import = GSMapImport.install(self)
+	if settings != null and settings.menu != null:
+		GSMapImport.add_menu_row(settings.menu, map_import)
