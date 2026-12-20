@@ -153,6 +153,11 @@ func _add_noblock_and_workbench() -> void:
 	wb.name = "Workbench"
 	wb.listen_host_fn = func() -> bool: return true
 	wb.config = {"enabled": false}
+	# Solo restart: everybody back at the start room of the level they stand on.
+	wb.restart_round_fn = func(_args: Variant) -> GSResult:
+		for key: Variant in game.players:
+			game.send_to(game.players[key], int(game.players[key].level))
+		return GSResult.success(null)
 	for set: GSProfileSet in game.config_binder.profile_sets():
 		wb.add_set(set, "Game settings: %s" % set.rel_path.trim_prefix("config_"))
 	game.LmSpawnEdit.wire(game, wb, self, true)
