@@ -1,5 +1,7 @@
 extends "lm_game_houses.gd"
 
+const LmSpawnEdit := preload("lm_spawn_edit.gd")
+
 ## The rules a house plays by: doors, interaction, the events and the commands.
 
 ## Puts [param player] in the start room of level [param number] with that level's progress
@@ -15,7 +17,8 @@ func send_to(player: LmPlayer, number: int) -> void:
 	player.reset_level()
 	_apply_doors(player)
 	var slot := players.keys().find(player.player_key)
-	player.place_at(level.position + level.spawn_point(maxi(slot, 0)), level.spawn_yaw())
+	var spot := LmSpawnEdit.make_spot(self, level, maxi(slot, 0))
+	player.place_at(spot[0], spot[1])
 
 
 func _apply_doors(player: LmPlayer) -> void:

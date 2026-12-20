@@ -155,7 +155,7 @@ func _add_noblock_and_workbench() -> void:
 	wb.config = {"enabled": false}
 	for set: GSProfileSet in game.config_binder.profile_sets():
 		wb.add_set(set, "Game settings: %s" % set.rel_path.trim_prefix("config_"))
-	add_child(wb)
+	game.LmSpawnEdit.wire(game, wb, self, true)
 	var started := wb.start()
 	GSLog.result(CHANNEL, "the workbench", started)
 	if started.ok:
@@ -174,7 +174,7 @@ func _start_remote_workbench() -> void:
 	wb.config = {"enabled": false}
 	for set: GSProfileSet in game.config_binder.profile_sets():
 		wb.add_set(set, "Game settings: %s" % set.rel_path.trim_prefix("config_"))
-	add_child(wb)
+	game.LmSpawnEdit.wire(game, wb, self, true)
 	var started := wb.start(game.ensure_runtime())
 	GSLog.result(CHANNEL, "the remote workbench", started)
 	if not started.ok:

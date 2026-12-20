@@ -32,4 +32,5 @@ static func make() -> GSMenuBindings:
 	keys.add(SCOREBOARD, &"bind_scoreboard", "Scoreboard (hold)", "Tab", "General")
 	# The view's default moved from C under saved documents: a player who never touched it
 	# follows to F5, a key they chose stays.
+	GSGameMapEditMode.add_binding(keys)
 	return keys.renamed(&"bind_view", ["C"])
