@@ -165,7 +165,7 @@ func _the_client_settings_3(client: Node, settings: Variant, keys: GSMenuBinding
 	_check(prompt.colour(&"plate") == menu.palette().hud_plate and step_label.get_theme_color(&"font_color") == menu.palette().hud_text
 		and prompt.colour(&"highlight") == LmClientScript.get("LAMP_COLOUR"),
 		"a theme picked in the menu reaches the prompt and the HUD's lines at once, the accent kept")
-	_t = settings.settings.set_value(&"ui_theme", &"midnight")
+	_t = settings.settings.set_value(&"ui_theme", &"console")
 
 	# M, the family's rule since the first play test: the house list, and solo a choice
 	# changes it now. The server's half (the owner's flag, the vote) is in `dedicated`.
