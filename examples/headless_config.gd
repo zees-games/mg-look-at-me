@@ -3,7 +3,9 @@ extends GSGameCheckSuite
 ## LmConfig through GSGameConfigBinder: fields, cvars, strict refusal, the diff, a shipped yml loading back, and the workbench round trip.
 
 const LmConfig := preload("../game/lm_config.gd")
-const CHECKS := 31
+const LmAvatars := preload("../game/lm_avatars.gd")
+const LmFigure := preload("../game/lm_figure.gd")
+const CHECKS := 32
 
 
 func _ready() -> void:
@@ -25,6 +27,22 @@ func _root() -> String:
 	return "user://lm_cfgtest_%d" % OS.get_process_id()
 
 
+## Every site skin (all eighteen) becomes a document the server accepts and is drawn by its own atlas; anything else is refused.
+func _every_site_skin_is_worn() -> void:
+	var wrong := PackedStringArray()
+	for letter in "abcdefghijklmnopqr":
+		var site := GSAvatar.make(&"builtin")
+		site.set_part(&"top", StringName("top.skin-" + letter))
+		var ours := LmAvatars.from_site(site)
+		var index := LmAvatars.skin_index(ours)
+		if index < 0 or not LmAvatars.schema().validate(ours).ok or not LmAvatars.SKIN_ATLASES[index].ends_with("texture-%s.png" % letter):
+			wrong.append(letter)
+	var unknown := GSAvatar.make(&"builtin")
+	unknown.set_part(&"top", &"top.skin-z")
+	_check(wrong.is_empty() and LmAvatars.from_site(unknown) == null
+		and LmAvatars.SKIN_ATLASES.slice(0, LmAvatars.STOCK_COUNT) == LmFigure.ATLASES, "every site skin a member can own is worn as itself", ", ".join(wrong))
+
+
 func _run() -> void:
 	if OS.get_cmdline_user_args().has("--probe"):
 		_probe()
@@ -34,6 +52,7 @@ func _run() -> void:
 	var binder := LmConfig.make_binder(config)
 	binder.strict = true
 	_check(binder.load_layers().ok, "defaults load")
+	_every_site_skin_is_worn()
 	_check(binder.diff().is_empty(), "no diff at the code defaults")
 	var keys := PackedStringArray()
 	for e: Dictionary in binder.schema():

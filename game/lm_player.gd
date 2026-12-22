@@ -216,7 +216,7 @@ func present_body(own_view: bool, simulated_here: bool = false) -> void:
 		figure.name = "Figure"
 		add_child(figure)
 		var index := LmAvatars.skin_index(avatar)
-		figure.build(1.8, LmFigure.ATLASES[clampi(index, 0, LmFigure.ATLASES.size() - 1)], Color.WHITE)
+		figure.build(1.8, LmAvatars.SKIN_ATLASES[maxi(index, 0)], Color.WHITE)
 
 	figure.visible = not own_view
 	var at := controller.render_state().position if simulated_here else global_position
