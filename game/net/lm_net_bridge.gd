@@ -160,7 +160,8 @@ func refresh_player(session_id: int, display_name: String, avatar: GSAvatar) -> 
 
 
 func key_of_peer(peer_id: int) -> StringName:
-	return _key_of_peer.get(peer_id, &"")
+	# A client's from the JOINs: its emotes and hats for everybody else are looked up here.
+	return _key_of_peer.get(peer_id, speaker_keys.get(peer_id, &""))
 
 
 func peer_of(key: StringName) -> int:

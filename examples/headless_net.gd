@@ -10,7 +10,7 @@ const LmLevel := preload("res://game/lm_level.gd")
 const LmConfig := preload("res://game/lm_config.gd")
 
 const SECTIONS := 10
-const CHECKS := 54
+const CHECKS := 55
 const LmAvatars := preload("res://game/lm_avatars.gd")
 const LmEvent := preload("res://game/net/lm_event.gd")
 const LmEvents := preload("res://game/net/lm_events.gd")
@@ -189,6 +189,7 @@ func _test_joining() -> void:
 	_check(wire * 3 < raw, "and deflated", "%d bytes of JSON as %d" % [raw, wire])
 	_exchange()
 	await _steps(30)
+	_check(_client_bridge.key_of_peer(CLIENT_PEER) == _key, "and whose player a peer is, which an emote is drawn by")
 	_check(_client_bridge.local_key == _key and _client_game.levels.size() == 32, "it is told who it is, and builds all 32 levels from the documents")
 	_check(built_at_progress[0] == 32 and _server_bridge.house_progress(CLIENT_PEER).is_empty(),
 		"and hears its progress only after the last level", "built %d" % built_at_progress[0])
