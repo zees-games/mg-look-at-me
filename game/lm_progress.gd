@@ -51,11 +51,29 @@ static func _add(out: GSStatsSchema, id: StringName, kind: GSStatsDef.Kind, disp
 	out.stats.append(def)
 
 
+## The site boards over these numbers. Each holds a person's best visit; bots and people with no durable key are on none.
+const BOARD_ROWS := [
+	{"key": "lm.levels_done", "stat": LEVELS_DONE, "name": "Most levels", "description": "Levels got through in one visit.", "unit": "levels"},
+	{"key": "lm.best_level", "stat": BEST_LEVEL, "name": "Deepest level", "description": "The deepest level reached.", "unit": "level"},
+	{"key": "lm.wins", "stat": WINS, "name": "Escape artist", "description": "Times out of the whole house, in one visit.", "unit": "wins"},
+]
+# By path: a gs-stats from before boards has no such file.
+const BOARDS_SCRIPT := "res://addons/gs_stats/runtime/gs_stats_boards.gd"
+
+
+## For gs-leaderboard's export_site_defs; null without the addons.
+static func boards() -> Variant:
+	return load(BOARDS_SCRIPT).definitions(BOARD_ROWS) if ResourceLoader.exists(BOARDS_SCRIPT) else null
+
+
 static func catalogue() -> GSAchievementCatalogue:
 	var made: Array[GSAchievement] = []
 	made.append(_rule(&"lm.first_door", "Through the Front Door", LEVELS_DONE, 1.0, 10, "Get through level 1."))
 	made.append(_rule(&"lm.halfway", "Halfway Down", BEST_LEVEL, 16.0, 30, "Reach level 16.", &"lm.depth", 1, GSAchievementRule.Merge.HIGHEST))
 	made.append(_rule(&"lm.out", "Out", WINS, 1.0, 100, "Get out of the whole house.", &"lm.depth", 2))
+	made.append(_rule(&"lm.ten_levels", "Room by Room", LEVELS_DONE, 10.0, 20, "Get through ten levels.", &"lm.doors", 1))
+	made.append(_rule(&"lm.fifty_levels", "Knows the House", LEVELS_DONE, 50.0, 40, "Get through fifty levels.", &"lm.doors", 2))
+	made.append(_rule(&"lm.regular", "Nothing Left to See", WINS, 5.0, 60, "Get out of the whole house five times."))
 	var seen := _rule(&"lm.look_at_me", "Look At Me", CATCHES, 100.0, 10, "Be seen a hundred times.")
 	seen.secret = true
 	made.append(seen)
@@ -86,6 +104,10 @@ func setup(world: LmGame, directory: String, report: bool) -> GSResult:
 	stats.report_to_backbone = report
 	stats.define_on_start = report
 	add_child(stats)
+	if ResourceLoader.exists(BOARDS_SCRIPT):
+		var site_boards: GDScript = load(BOARDS_SCRIPT)
+		site_boards.attach(stats, BOARD_ROWS, func(k: StringName) -> bool: return k != &"" and _stats_keys.values().any(func(noted: Variant) -> bool: return noted[0] == k))
+
 	var counted := stats.start()
 
 	if not counted.ok:

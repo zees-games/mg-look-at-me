@@ -66,6 +66,69 @@
 			]
 		},
 		{
+			"key": "lm.ten_levels",
+			"name": "Room by Room",
+			"description": "Get through ten levels.",
+			"points": 20,
+			"category": "",
+			"icon": "",
+			"hidden": false,
+			"secret": false,
+			"series": "lm.doors",
+			"tier": 1,
+			"requireAll": true,
+			"rules": [
+				{
+					"stat": "lm.levels_done",
+					"op": "at_least",
+					"value": 10.0,
+					"merge": "sum"
+				}
+			]
+		},
+		{
+			"key": "lm.fifty_levels",
+			"name": "Knows the House",
+			"description": "Get through fifty levels.",
+			"points": 40,
+			"category": "",
+			"icon": "",
+			"hidden": false,
+			"secret": false,
+			"series": "lm.doors",
+			"tier": 2,
+			"requireAll": true,
+			"rules": [
+				{
+					"stat": "lm.levels_done",
+					"op": "at_least",
+					"value": 50.0,
+					"merge": "sum"
+				}
+			]
+		},
+		{
+			"key": "lm.regular",
+			"name": "Nothing Left to See",
+			"description": "Get out of the whole house five times.",
+			"points": 60,
+			"category": "",
+			"icon": "",
+			"hidden": false,
+			"secret": false,
+			"series": "",
+			"tier": 0,
+			"requireAll": true,
+			"rules": [
+				{
+					"stat": "lm.wins",
+					"op": "at_least",
+					"value": 5.0,
+					"merge": "sum"
+				}
+			]
+		},
+		{
 			"key": "lm.look_at_me",
 			"name": "Look At Me",
 			"description": "Be seen a hundred times.",
