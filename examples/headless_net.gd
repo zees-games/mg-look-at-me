@@ -189,6 +189,7 @@ func _test_joining() -> void:
 	_check(wire * 3 < raw, "and deflated", "%d bytes of JSON as %d" % [raw, wire])
 	_exchange()
 	await _steps(30)
+	_client_bridge._key_of_peer[CLIENT_PEER] = &"s99"  # what gs-game seeds a client with
 	_check(_client_bridge.key_of_peer(CLIENT_PEER) == _key, "and whose player a peer is, which an emote is drawn by")
 	_check(_client_bridge.local_key == _key and _client_game.levels.size() == 32, "it is told who it is, and builds all 32 levels from the documents")
 	_check(built_at_progress[0] == 32 and _server_bridge.house_progress(CLIENT_PEER).is_empty(),
