@@ -15,7 +15,7 @@ const LmRequest := preload("../game/net/lm_request.gd")
 const LmScares := preload("../game/lm_scares.gd")
 
 const SECTIONS := 12
-const CHECKS := 76
+const CHECKS := 77
 
 const SERVER_DIR := "user://lm_dedicated"
 var PORT := LMTestPorts.free_port(2)
@@ -136,6 +136,7 @@ func _test_the_module_loads() -> void:
 	_check(loaded.ok, "the module loads into the server", loaded.error.message if not loaded.ok else "")
 	var module := _module()
 	_check(module != null and module.get("net") != null and module.get("bridge") != null, "with its netcode and bridge")
+	_check(game != null and [game.level_done, game.won].all(func(s: Signal) -> bool: return s.get_connections().any(func(c: Dictionary) -> bool: return String((c["callable"] as Callable).get_method()).begins_with("_report_"))), "a level and a win report the player's app points")
 	var net: GSNetManager = module.get("net") if module != null else null
 	_check(net != null and net.config.enable_prediction and absf(net.config.world_extent - LmGame.NET_WORLD_EXTENT) < 0.01,
 		"predicting players, against the extent a client decodes with")
@@ -144,16 +145,16 @@ func _test_the_module_loads() -> void:
 	_finished_section()
 
 
-## The family cvar `stats_report` is registered, off, and turning it on makes the tracker report.
+## The family cvar `stats_report` is registered, on, and turning it on makes the tracker report.
 func _test_stats_report() -> void:
 	var cv: GSConVar = server.console.find_cvar("stats_report")
 	var progress = _module().get("progress") if _module() != null else null
-	_check(cv != null and cv.get_string() == "0", "stats_report is registered and off by default")
+	_check(cv != null and cv.get_string() == "1", "stats_report is registered and on by default")
 	_check(progress != null and progress.stats != null and not progress.stats.report_to_backbone,
 		"and the tracker does not report at boot")
 	if cv == null or progress == null or progress.stats == null:
 		return
-	var _on := cv.set_value("1")
+	var _on := [cv.set_value("0"), cv.set_value("1")]
 	_check(not progress.stats.report_to_backbone, "on with no backbone client stays off, not a crash")
 
 	var client := Node.new()

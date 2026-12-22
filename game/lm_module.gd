@@ -21,6 +21,8 @@ var vote: LmVote = null
 
 ## Players' numbers and achievements, or null when the server keeps none.
 var progress: LmProgress = null
+## Account key to the session holding it, for the points events.
+var _points_sessions: Dictionary[StringName, int] = {}
 
 
 func _module_name() -> String:
@@ -56,6 +58,21 @@ func _net_config() -> GSNetConfig:
 	return config
 
 
+## App points; nothing without a points config or platform key.
+func _report_level_points(key: StringName, _number: int) -> void:
+	_report_player_points(key, "level_done")
+
+
+func _report_win_points(key: StringName) -> void:
+	_report_player_points(key, "won")
+
+
+func _report_player_points(key: StringName, event: String) -> void:
+	var session := server.session_by_userid(_points_sessions.get(key, 0)) if server != null else null
+	if session != null and has_method(&"report_points"):
+		var _r: Variant = call(&"report_points", session, event)
+
+
 func _make_bridge() -> Node:
 	var made := LmNetBridge.new()
 	# A win and a level reached are kept under the account, so a reconnect is the same person.
@@ -63,6 +80,9 @@ func _make_bridge() -> Node:
 		var session := server.session_by_userid(session_id) if server != null else null
 		var uid := session.uid() if session != null else ""
 		var key := StringName("uid:%s" % uid) if uid != "" else &""
+
+		if key != &"":
+			_points_sessions[key] = session_id
 
 		if key != &"" and progress != null:
 			progress.note_session(key, session)
@@ -165,6 +185,10 @@ func _game_load() -> GSResult:
 			if peer > 0:
 				bridge.call("notice", peer, "Achievement: %s (+%d)" % [title, points]))
 		var _report := bind_stats_report(progress.set_reporting)
+
+	if not world.level_done.is_connected(_report_level_points):
+		var _levels := world.level_done.connect(_report_level_points)
+		var _wins := world.won.connect(_report_win_points)
 
 	if not world.levels.is_empty():
 		var _reported := report_map(str((world.levels[1] as Node).get("doc").get("id", "lm_01")))
