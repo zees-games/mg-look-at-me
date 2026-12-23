@@ -13,6 +13,7 @@ config_version=5
 config/name="Look At Me"
 config/description="A dark house, thirty-two levels deep, with witches walking its rooms. Find what opens the next door before one of them looks at you."
 run/main_scene="res://game/lm.tscn"
+run/main_scene.template="res://addons/gs_menu/launch/gs_native_start.tscn"
 config/features=PackedStringArray("4.7")
 config/icon="res://branding/icon.png"
 config/windows_native_icon="res://branding/icon.ico"
