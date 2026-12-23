@@ -1,0 +1,84 @@
+{
+	"entries": [
+		{
+			"category": "avatars",
+			"name": "Players",
+			"author": "Quaternius, Zombie Apocalypse Kit, skinned from Kenney's Blocky Characters",
+			"licence": "CC0 1.0",
+			"url": "https://quaternius.com/packs/zombieapocalypsekit.html"
+		},
+		{
+			"category": "avatars",
+			"name": "The witch",
+			"author": "Quaternius basic zombie, recoloured and dressed in code (tools/make_witch.py)",
+			"licence": "CC0 1.0"
+		},
+		{
+			"category": "maps",
+			"name": "Furniture",
+			"author": "Kenney, Furniture Kit, placed by tools/lm_furnish.py",
+			"licence": "CC0 1.0",
+			"url": "https://kenney.nl/assets/furniture-kit"
+		},
+		{
+			"category": "sounds",
+			"name": "Footsteps, creaks, doors, latch",
+			"author": "Kenney, Impact Sounds and RPG Audio",
+			"licence": "CC0"
+		},
+		{
+			"category": "sounds",
+			"name": "Flashlight click",
+			"author": "Kenney, Interface Sounds",
+			"licence": "CC0"
+		},
+		{
+			"category": "sounds",
+			"name": "Ambience, witch's hum, stinger, shriek, heartbeat, scare sound, whispers",
+			"author": "Synthesised for this game by tools/make_sounds.py",
+			"licence": "CC0"
+		},
+		{
+			"category": "avatars",
+			"name": "Witch",
+			"author": "Witch by Tamko Dmitry; made gaunt and hunched, rigged and animated",
+			"licence": "CC BY 4.0",
+			"url": "https://sketchfab.com/3d-models/witch-0b6f69bbaa864bd78c0cfa98dabca0aa"
+		},
+		{
+			"category": "avatars",
+			"name": "Clown hallucination",
+			"author": "Da-Clown #StylizedBustChallenge by Nwilly_art; eyes split off, jaw bone added",
+			"licence": "CC BY 4.0",
+			"url": "https://sketchfab.com/3d-models/da-clown-stylizedbustchallenge-59bdbb3cc60748b995106b6020b25303"
+		},
+		{
+			"category": "maps",
+			"name": "The Asylum (houses/asylum/)",
+			"author": "Converted from the plan of Blackbrook Asylum by The Old Swashbuckler; rooms read automatically, then grown, cut into twenty levels and furnished by this game; no original textures, props, sounds or text",
+			"licence": "none stated (no request against porting on 2026-10-20)",
+			"url": "https://steamcommunity.com/sharedfiles/filedetails/?id=903842886"
+		},
+		{
+			"category": "other",
+			"name": "The Pit (houses/ashpit/)",
+			"author": "Converted the same way from Ashpit by Redstone.Co; every texture is a CC0 replacement",
+			"licence": "none stated",
+			"url": "https://steamcommunity.com/sharedfiles/filedetails/?id=2902149974"
+		},
+		{
+			"category": "other",
+			"name": "The Mall Deck (houses/mallparking/)",
+			"author": "Converted the same way from the ground deck of gm_mallparking by bean; every texture is a CC0 replacement",
+			"licence": "none stated",
+			"url": "https://steamcommunity.com/sharedfiles/filedetails/?id=2619660952"
+		},
+		{
+			"category": "other",
+			"name": "Godot logo (boot splash)",
+			"author": "Andrea Calabro, godotengine.org/press",
+			"licence": "CC BY 4.0",
+			"url": "https://godotengine.org/press/"
+		}
+	]
+}
