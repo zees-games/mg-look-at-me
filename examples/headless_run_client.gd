@@ -217,8 +217,9 @@ func _the_client_settings_4(client: Node) -> void:
 	# A pack naming these classes does not parse on a shell whose gs-ui predates them, so the
 	# requires.json gs-ci derives must ask for gs-ui 4, and nothing may lower it.
 	var asks := GSAddonApi.derive()
+	var floor_text := FileAccess.get_file_as_string("res://" + GSAddonApi.FLOOR_FILE)
 	_check(
-		int(asks.get("gs_ui", 0)) >= 4 and not FileAccess.file_exists("res://" + GSAddonApi.FLOOR_FILE),
+		int(asks.get("gs_ui", 0)) >= 4 and not floor_text.contains("\"gs_ui\""),
 		"the pack asks a shell for gs-ui level 4, the glance pieces",
 		str(asks.get("gs_ui"))
 	)

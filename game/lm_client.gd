@@ -1,5 +1,7 @@
 extends "lm_client_frame.gd"
 
+const LmArt := preload("lm_art.gd")
+
 ## One player in the dark: the camera, the flashlight, the witches drawn where the clock says they are,
 ## and the HUD. Offline it owns the house; everything the player does goes through [method _act]
 ## and everything they see comes from [member game], so connected it can mirror a server.
@@ -17,6 +19,8 @@ func _ready() -> void:
 	link = platform.link as Node
 	_offline = platform.offline
 	_hold_gate()
+	# Not awaited: the house is built under the cover while her paint comes down.
+	LmArt.fetch(get_tree(), platform.gate)
 	_build_environment()
 	game = LmGame.new()
 	game.name = "World"

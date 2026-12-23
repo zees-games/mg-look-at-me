@@ -1,0 +1,5 @@
+{
+  "witch-4k": ["assets/witch/witch_atlas.png", "assets/witch/witch_normal.png", "assets/witch/witch_rough.png", "assets/witch/witch_ao.png"],
+  "witch-2k": ["assets/witch/witch_web_*.png"],
+  "witch-mask": ["assets/witch/witch_sss.png"]
+}

@@ -21,6 +21,9 @@ static var ROUGHNESS := LmPaths.rebase("res://assets/witch/witch_rough.png")
 ## Her occlusion (folds' valleys, armpits, under the hood, between the fingers), ray-traced on her mesh.
 static var OCCLUSION := LmPaths.rebase("res://assets/witch/witch_ao.png")
 
+## Every witch built, so one built before her paint arrived can be dressed again ([LmArt]).
+const GROUP := &"lm_witches"
+
 ## Her skin when the atlas is missing.
 const SKIN := Color("9aa293")
 
@@ -64,6 +67,7 @@ var _glow: OmniLight3D = null
 var _last_at: Vector3 = Vector3.INF
 var _head_bone := -1
 var _model: Node3D = null
+var _body: MeshInstance3D = null
 var _skeleton: Skeleton3D = null
 var _anim: AnimationPlayer = null
 var _clip: StringName = &""
@@ -74,6 +78,7 @@ var _lunge_left := 0.0
 ## [param sight] of 0 (the one that lunges at a caught player has nothing to show).
 func build(sight: float, cone: float) -> void:
 	name = "Witch"
+	add_to_group(GROUP)
 	var scene := load(BODY) as PackedScene if ResourceLoader.exists(BODY) else null
 
 	if scene != null:
@@ -96,9 +101,9 @@ func build(sight: float, cone: float) -> void:
 		add_child(_model)
 		_skeleton = _model.find_children("*", "Skeleton3D", true, false).front() as Skeleton3D
 		_anim = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
-		var mesh := _model.find_children("*", "MeshInstance3D", true, false).front() as MeshInstance3D
-		mesh.material_override = _skin()
-		var raw := mesh.get_aabb().end.y
+		_body = _model.find_children("*", "MeshInstance3D", true, false).front() as MeshInstance3D
+		_body.material_override = _skin()
+		var raw := _body.get_aabb().end.y
 		# The model faces +Z and this family's forward is -Z; it is built at HEIGHT already.
 		var s := HEIGHT / maxf(raw, 0.01)
 		_model.basis = Basis(Vector3.UP, PI).scaled(Vector3(s, s, s))
@@ -116,6 +121,12 @@ func build(sight: float, cone: float) -> void:
 	if sight > 0.0:
 		fan = _fan(sight, cone)
 		add_child(fan)
+
+
+## Her paint again, from what is mounted now.
+func reskin() -> void:
+	if _body != null:
+		_body.material_override = _skin()
 
 
 ## Her eyes and the lamp in her face, each eye on its own bone in the centre of its socket, so
@@ -192,17 +203,20 @@ static func _skin() -> StandardMaterial3D:
 	m.albedo_color = Color.WHITE if m.albedo_texture != null else SKIN
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	m.roughness = 0.9
-	if ResourceLoader.exists(NORMALS):
+	var normals := _tex(NORMALS)
+	if normals != null:
 		m.normal_enabled = true
-		m.normal_texture = _tex(NORMALS)
+		m.normal_texture = normals
 		m.normal_scale = 1.0
-	if ResourceLoader.exists(ROUGHNESS):
+	var roughness := _tex(ROUGHNESS)
+	if roughness != null:
 		m.roughness = 1.0
-		m.roughness_texture = _tex(ROUGHNESS)
+		m.roughness_texture = roughness
 		m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
-	if ResourceLoader.exists(OCCLUSION):
+	var occlusion := _tex(OCCLUSION)
+	if occlusion != null:
 		m.ao_enabled = true
-		m.ao_texture = _tex(OCCLUSION)
+		m.ao_texture = occlusion
 		m.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 		m.ao_light_affect = 0.3
 	# both faces: the hood is a single sheet, and from in front its inside is what frames her face
@@ -216,15 +230,14 @@ static func _skin() -> StandardMaterial3D:
 
 
 ## One of her maps: the 4k paint natively, its 2k copy (witch_web_*.png) on the web, where a 4k set is more
-## texture memory than a tab can spare.
+## texture memory than a tab can spare. Each is its own download group ([LmArt]): a browser never has the
+## 4k file, so the copy is looked for first.
 static func _tex(path: String) -> Texture2D:
-	if not ResourceLoader.exists(path):
-		return null
 	if OS.has_feature("web"):
 		var lod := path.replace("/witch_", "/witch_web_")
 		if ResourceLoader.exists(lod):
 			return load(lod) as Texture2D
-	return load(path) as Texture2D
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
 func _play(clip: StringName, rate: float) -> void:

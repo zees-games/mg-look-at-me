@@ -5,7 +5,8 @@ extends GSGameCheckSuite
 const LmConfig := preload("../game/lm_config.gd")
 const LmAvatars := preload("../game/lm_avatars.gd")
 const LmFigure := preload("../game/lm_figure.gd")
-const CHECKS := 32
+const LmArt := preload("../game/lm_art.gd")
+const CHECKS := 34
 
 
 func _ready() -> void:
@@ -43,6 +44,31 @@ func _every_site_skin_is_worn() -> void:
 		and LmAvatars.SKIN_ATLASES.slice(0, LmAvatars.STOCK_COUNT) == LmFigure.ATLASES, "every site skin a member can own is worn as itself", ", ".join(wrong))
 
 
+## Her paint is fetched by platform: each file in exactly the group [LmArt] asks for, and her body in none (it goes to every joiner).
+func _witch_paint_is_grouped() -> void:
+	var groups: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://groups.json"))
+	var wrong := PackedStringArray()
+	var stray := PackedStringArray()
+	for file in DirAccess.get_files_at("res://assets/witch"):
+		if not file.ends_with(".png.import"):
+			continue
+		var path := "assets/witch/" + file.trim_suffix(".import")
+		var held := PackedStringArray()
+		for group: String in groups:
+			for pattern: String in groups[group]:
+				if path.match(pattern):
+					held.append(group)
+		var want := LmArt.WEB if file.begins_with("witch_web_") else (LmArt.UNUSED if file.begins_with("witch_sss") else LmArt.NATIVE)
+		if held != PackedStringArray([want]):
+			wrong.append("%s=%s" % [file, ",".join(held)])
+	for group: String in groups:
+		for pattern: String in groups[group]:
+			if "assets/witch/witch.glb".match(pattern):
+				stray.append(pattern)
+	_check(wrong.is_empty(), "each witch texture is in its platform's download group", " ".join(wrong))
+	_check(stray.is_empty(), "the witch's body goes to every joiner", " ".join(stray))
+
+
 func _run() -> void:
 	if OS.get_cmdline_user_args().has("--probe"):
 		_probe()
@@ -53,6 +79,7 @@ func _run() -> void:
 	binder.strict = true
 	_check(binder.load_layers().ok, "defaults load")
 	_every_site_skin_is_worn()
+	_witch_paint_is_grouped()
 	_check(binder.diff().is_empty(), "no diff at the code defaults")
 	var keys := PackedStringArray()
 	for e: Dictionary in binder.schema():
