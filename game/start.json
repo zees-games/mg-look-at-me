@@ -1,7 +1,7 @@
 {
-    "id": "mg-look-at-me",
-    "name": "Look at Me",
-    "settings": "look_at_me",
+	"id": "look-at-me",
+	"name": "Look at Me",
+	"settings": "look_at_me",
 	"server_scene": "res://scenes/lm_server.tscn",
 	"module": "res://game/lm_module.gd",
 	"max_players": 24
