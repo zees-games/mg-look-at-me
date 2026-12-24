@@ -258,7 +258,7 @@ extends GSConfig
 @export var seed_value: int = 0
 
 ## The server's movement ticks go through gs-player-controller's roster walk, in gs-sim; off is each controller's own tick.
-@export var native_walk: bool = false
+@export var native_walk: bool = true
 
 
 ## The scare tunables, by property name: each is an `lm_<name>` cvar and is sent to a joining
