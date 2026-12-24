@@ -4,5 +4,20 @@
 	"settings": "look_at_me",
 	"server_scene": "res://scenes/lm_server.tscn",
 	"module": "res://game/lm_module.gd",
-	"max_players": 24
+	"max_players": 24,
+	"maps": [
+		{"id": "house", "name": "The House"},
+		{"id": "asylum", "name": "The Asylum"},
+		{"id": "ashpit", "name": "The Pit"},
+		{"id": "mallparking", "name": "The Mall Deck"}
+	],
+	"options": [
+		{"key": "lm_witch_listens", "label": "The witch listens", "type": "bool", "default": true},
+		{"key": "lm_scares_enabled", "label": "Scares", "type": "bool", "default": true},
+		{"key": "lm_demons_enabled", "label": "Demons", "type": "bool", "default": true},
+		{"key": "lm_demon_max", "label": "Most demons", "type": "int", "default": 2, "min": 1, "max": 6, "step": 1},
+		{"key": "lm_clown_enabled", "label": "The clown", "type": "bool", "default": true},
+		{"key": "lm_opening_ease", "label": "Gentle opening", "type": "float", "default": 0.55, "min": 0.1, "max": 1, "step": 0.05, "description": "Lower is gentler at the start."},
+		{"key": "lm_furniture_enabled", "label": "Furniture", "type": "bool", "default": true}
+	]
 }

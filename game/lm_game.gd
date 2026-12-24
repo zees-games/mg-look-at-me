@@ -63,7 +63,10 @@ func _ready() -> void:
 		_find_houses()
 		follow_content(GSContentIndex.shared(), accepted_map_kinds())
 		var _rotation := load_rotation()
-		var start := StringName(config.house) if houses.has(StringName(config.house)) else &"house"
+		var start := asked_start_map()
+		start = RETIRED_HOUSES.get(start, start) as StringName
+		if not houses.has(start):
+			start = StringName(config.house) if houses.has(StringName(config.house)) else &"house"
 		var _h := change_house(start)
 		_read_winners()
 
@@ -356,3 +359,10 @@ func _pose_lifts() -> void:
 
 		if not level.lifts.is_empty():
 			level.lift_pose(seconds)
+
+
+## The house this session was asked to open on (the start menu, a "Play map" link), or empty. By path:
+## a GameSpice Game without the reader asks for none.
+static func asked_start_map() -> StringName:
+	var path := "res://addons/gs_game/runtime/gs_game_start_options.gd"
+	return load(path).start_map() if ResourceLoader.exists(path) else &""
