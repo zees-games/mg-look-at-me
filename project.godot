@@ -11,6 +11,7 @@ config_version=5
 [application]
 
 config/name="Look At Me"
+config/project_settings_override="user://window.cfg"
 config/description="A dark house, thirty-two levels deep, with witches walking its rooms. Find what opens the next door before one of them looks at you."
 run/main_scene="res://game/lm.tscn"
 run/main_scene.template="res://addons/gs_menu/launch/gs_native_start.tscn"
@@ -39,6 +40,7 @@ texture={
 
 [rendering]
 
+environment/defaults/default_clear_color=Color(0.051, 0.0588, 0.0784, 1)
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/default_filters/anisotropic_filtering_level=3
