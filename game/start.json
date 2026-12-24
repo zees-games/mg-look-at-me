@@ -11,13 +11,24 @@
 		{"id": "ashpit", "name": "The Pit"},
 		{"id": "mallparking", "name": "The Mall Deck"}
 	],
+	"modes": [
+		{"id": "escape", "name": "Escape the house", "detail": "Find what opens the next door, level after level, before a witch looks at you for too long."}
+	],
 	"options": [
 		{"key": "lm_witch_listens", "label": "The witch listens", "type": "bool", "default": true},
+		{"key": "lm_witch_hear_voice", "label": "Witches hear voice chat", "type": "bool", "default": true},
+		{"key": "lm_witch_speed_scale", "label": "Witch speed", "type": "float", "default": 1.0, "min": 0.1, "max": 5, "step": 0.05},
+		{"key": "lm_witch_sight_scale", "label": "Witch sight", "type": "float", "default": 1.0, "min": 0.1, "max": 5, "step": 0.05},
 		{"key": "lm_scares_enabled", "label": "Scares", "type": "bool", "default": true},
 		{"key": "lm_demons_enabled", "label": "Demons", "type": "bool", "default": true},
 		{"key": "lm_demon_max", "label": "Most demons", "type": "int", "default": 2, "min": 1, "max": 6, "step": 1},
 		{"key": "lm_clown_enabled", "label": "The clown", "type": "bool", "default": true},
 		{"key": "lm_opening_ease", "label": "Gentle opening", "type": "float", "default": 0.55, "min": 0.1, "max": 1, "step": 0.05, "description": "Lower is gentler at the start."},
-		{"key": "lm_furniture_enabled", "label": "Furniture", "type": "bool", "default": true}
+		{"key": "lm_caught_penalty", "label": "When you are caught", "type": "choice", "default": 1, "choices": [{"value": 0, "label": "Keep what you hold"}, {"value": 1, "label": "Lose the level's progress"}]},
+		{"key": "lm_look_behind_enabled", "label": "Look behind you moments", "type": "bool", "default": true},
+		{"key": "lm_furniture_enabled", "label": "Furniture", "type": "bool", "default": true},
+		{"key": "lm_allow_third_person", "label": "Third person view", "type": "bool", "default": true},
+		{"key": "lm_shared_progress", "label": "Players share progress", "type": "bool", "default": false, "only": "host"},
+		{"key": "lm_house_minutes", "label": "Minutes before a house vote", "type": "int", "default": 45, "min": 0, "max": 600, "step": 1, "only": "host", "description": "0 for no vote on a timer."}
 	]
 }
