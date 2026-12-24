@@ -31,11 +31,8 @@ func _apply_doors(player: LmPlayer) -> void:
 
 		# A door a witch is opening is open for everybody while she has it open: the same clock
 		# on every machine, so a predicting client agrees with the server (Decision 2).
-		for i in level.witches.size():
-			var pose := level.witch_pose(i, seconds_now(), config.witch_speed_scale, config.witch_head_sweep, config.witch_door_seconds)
-
-			if str(pose["door"]) != "" and float(pose["open"]) > 0.3:
-				ids[str(pose["door"])] = true
+		for door_id: String in level.witch_doors(seconds_now(), config.witch_speed_scale, config.witch_head_sweep, config.witch_door_seconds):
+			ids[door_id] = true
 
 		for door_id: String in ids:
 			var rid := level.door_rid(door_id)

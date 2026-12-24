@@ -39,6 +39,11 @@ const SIDE_NORMALS := {"n": Vector3(0, 0, -1), "s": Vector3(0, 0, 1), "w": Vecto
 ## How close to a teleport door's face (metres) a player is taken through it.
 const WARP_REACH := 0.75
 
+## What [method witch_doors] was last asked (the clock; speed, dwell and witches), and its answer.
+var _doors_seconds := -1.0
+var _doors_rules := Vector3.ZERO
+var _doors_open := PackedStringArray()
+
 
 const DOOR_HEIGHT := 2.3
 
@@ -370,6 +375,23 @@ func witch_pose(index: int, seconds: float, speed_scale: float = 1.0, sweep: boo
 	var facing := atan2(-dir.x, -dir.z) if dir.length_squared() > 0.0001 else 0.0
 	var head := sin(seconds * 0.8 + float(index)) * deg_to_rad(35.0) if sweep else 0.0
 	return {"at": at, "facing": facing, "head": head, "door": door if open > 0.0 else "", "open": open}
+
+
+## The doors the witches hold open at [param seconds]. Every player in the house asks with the same clock, so the
+## answer is kept until the clock or a setting changes.
+func witch_doors(seconds: float, speed_scale: float, sweep: bool, dwell: float) -> PackedStringArray:
+	var rules := Vector3(speed_scale, dwell, float(witches.size()))
+	if seconds == _doors_seconds and rules == _doors_rules:
+		return _doors_open
+	_doors_open = PackedStringArray()
+	for i in witches.size():
+		var pose := witch_pose(i, seconds, speed_scale, sweep, dwell)
+		var door: String = pose["door"]
+		if door != "" and float(pose["open"]) > 0.3:
+			_doors_open.append(door)
+	_doors_seconds = seconds
+	_doors_rules = rules
+	return _doors_open
 
 
 ## The door's body, for a player's exclusion list.
