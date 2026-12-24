@@ -226,10 +226,17 @@ func set_avatar(next: GSAvatar) -> void:
 		figure = null
 
 
+## What the figure is told of its movement, kept so a frame builds no dictionary.
+var _motion: Dictionary = {}  # perf-lint: allow untyped_array the native figure takes it untyped
+
+## A winner's crown, made the first time they are drawn as one.
+var crown: Label3D = null
+
+
 ## What somebody else sees: one of the family's people in this player's avatar, and a crown over a winner.
 ## [param simulated_here] draws the body between ticks, as the camera is (see
 ## [method drawn_eye_position]); only for this machine's own player.
-func present_body(own_view: bool, simulated_here: bool = false) -> void:
+func present_body(own_view: bool, simulated_here: bool = false, batch: GSHumanoidFigureBatch = null) -> void:
 	if figure == null:
 		figure = LmFigure.new()
 		figure.name = "Figure"
@@ -239,16 +246,14 @@ func present_body(own_view: bool, simulated_here: bool = false) -> void:
 
 	figure.visible = not own_view
 	var at := controller.render_state().position if simulated_here else global_position
-	figure.set_motion({
-		"on_floor": controller.state.mode == GSFpsState.Mode.GROUND,
-		"vertical": controller.state.velocity.y,
-		"crouched": controller.state.crouch_fraction > 0.5,
-		# The view's pitch: the upper body and the head follow it, which in a game about who is
-		# looking at whom is the point.
-		"aim": deg_to_rad(controller.state.pitch),
-	})
-	figure.pose(at, deg_to_rad(controller.state.yaw), horizontal_speed())
-	var crown: Label3D = get_node_or_null("Crown")
+	_motion["on_floor"] = controller.state.mode == GSFpsState.Mode.GROUND
+	_motion["vertical"] = controller.state.velocity.y
+	_motion["crouched"] = controller.state.crouch_fraction > 0.5
+	# The view's pitch: the upper body and the head follow it, which in a game about who is
+	# looking at whom is the point.
+	_motion["aim"] = deg_to_rad(controller.state.pitch)
+	figure.set_motion(_motion)
+	figure.pose(at, deg_to_rad(controller.state.yaw), horizontal_speed(), batch)
 
 	if won and crown == null:
 		crown = Label3D.new()

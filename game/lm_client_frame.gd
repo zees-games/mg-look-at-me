@@ -13,6 +13,8 @@ func _say_ready() -> void:
 const STEP_FORMAT := "Level %d of %d — %s"
 const HOLDS_FORMAT := "Holding: %s"
 
+## Everybody's figure of one frame, posed in one native call after the loop.
+var _figures := GSHumanoidFigureBatch.new()
 var _hud_level := -1
 var _hud_last := -1
 var _hud_step := ""
@@ -288,6 +290,7 @@ func _act(action: String, args: Dictionary = {}) -> void:
 
 
 
+# hot-script: scene glue per frame, the figures are posed by the native batch
 func _process(delta: float) -> void:
 	if touch != null:
 		touch.sync(_covered() or (platform != null and platform.is_input_blocked()))
@@ -321,11 +324,12 @@ func _process(delta: float) -> void:
 		var other: LmPlayer = game.players[key]
 		# Only the people in the same house: the others are on another level, out of sight.
 		other.visible = other.level == player.level
-		other.present_body(other == player and not third_person, other == player)
+		other.present_body(other == player and not third_person, other == player, _figures)
 		# Everybody else's beam, from their eye along their look: nearest few cast shadows.
 		crowd.set_lit(key, other != player and other.flashlight and other.level == player.level)
 		crowd.place(key, other.eye_position(), other.look_direction())
 
+	var _posed := _figures.flush()
 	crowd.retain(game.players.keys())
 
 	var level := game.level_of(player)
