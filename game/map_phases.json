@@ -1,0 +1,9 @@
+{
+	"default": "alpha",
+	"maps": {
+		"ashpit": "beta",
+		"asylum": "beta",
+		"house": "beta",
+		"mallparking": "beta"
+	}
+}
