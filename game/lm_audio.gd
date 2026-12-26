@@ -154,7 +154,7 @@ static func sound_catalogue() -> GSAudioCatalogue:
 	return c
 
 
-static func _scare_sounds(c: GSAudioCatalogue) -> void:
+static func _scare_sounds(c: GSAudioCatalogue) -> void:  # hot-script: builds the sound catalogue once at load
 	var click := _def(CLICK, 2, 60)
 	click.cooldown_ms = 60
 	click.gain_db = -9.0
@@ -213,6 +213,11 @@ static func _scare_sounds(c: GSAudioCatalogue) -> void:
 	# The torch's switch clicks, gs-audio's stock; gs-flashlight plays them by id.
 	for d in GSAudioStock.flashlight_defs():
 		c.add(d)
+
+	# What you wear, heard under your own step.
+	var stock := GSAudioCatalogue.new()
+	GSAudioStock.add_to(stock)
+	c.add(stock.find(GSAudioStock.gear_ids(&"light")[1]))
 
 
 static func _numbered(stem: String, count: int) -> PackedStringArray:
@@ -372,8 +377,10 @@ func door(at: Vector3) -> bool:
 	return manager != null and manager.play_at(DOOR, at) != 0
 
 
-## One of the player's own footfalls; quieter crouched.
-func step(crouched: bool) -> bool:
+## One of the player's own footfalls, with what they wear rustling; quieter crouched.
+func step(crouched: bool) -> bool:  # hot-script: one sound call per step event
+	if manager != null and not crouched:
+		var _gear := manager.play(GSAudioStock.gear_ids(&"light")[1])
 	return manager != null and manager.play(STEP, 0.45 if crouched else 1.0) != 0
 
 
