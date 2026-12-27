@@ -17,6 +17,8 @@ func ensure_runtime() -> GSProfileRuntime:
 
 ## Everybody's movement tick as one native loop.
 var _rows := LmRows.new()
+## Who [method _move_players] found in play this tick: one list, filled again every tick.
+var _playing: Array[LmPlayer] = []
 
 
 func _init() -> void:
@@ -227,7 +229,7 @@ func step(delta: float) -> void:
 func _move_players(delta: float, held: bool) -> Array[LmPlayer]:
 	var native: bool = config.native_walk and delta > 0.0 and _rows.ready(players)
 	var on := PackedByteArray()
-	var playing: Array[LmPlayer] = []  # perf-lint: allow alloc one list a tick
+	_playing.clear()
 
 	for key: StringName in players:
 		var player: LmPlayer = players[key]
@@ -242,7 +244,7 @@ func _move_players(delta: float, held: bool) -> Array[LmPlayer]:
 			continue
 
 		_apply_doors(player)
-		playing.append(player)
+		_playing.append(player)
 		on.append(int(native and player.before_tick(tick, delta)))
 
 		if not native:
@@ -251,7 +253,7 @@ func _move_players(delta: float, held: bool) -> Array[LmPlayer]:
 	if native:
 		_rows.tick(tick, delta, on)
 
-	return playing
+	return _playing
 
 
 func _put_back(player: LmPlayer) -> void:
