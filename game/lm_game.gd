@@ -4,6 +4,8 @@ extends "lm_game_witches.gd"
 ## A server that never ends: no rounds or sides, only each player's own progress. Being seen is a meter: each tick a witch asks whether she
 ## sees a player (range, cone, line of sight; nearer, lit and moving is faster); it climbs while she does, drains after a pause, full is caught.
 
+const LmRows := preload("lm_rows.gd")
+
 
 func ensure_runtime() -> GSProfileRuntime:
 	if profile_runtime == null:
@@ -11,6 +13,10 @@ func ensure_runtime() -> GSProfileRuntime:
 		profile_runtime.permit = func(actor: Variant, _flag: String) -> bool:
 			return typeof(actor) == TYPE_STRING_NAME and actor == &"local"
 	return profile_runtime
+
+
+## Everybody's movement tick as one native loop.
+var _rows := LmRows.new()
 
 
 func _init() -> void:
@@ -115,6 +121,7 @@ func change_house(id: StringName) -> GSResult:
 	return GSResult.success(id)
 
 
+# hot-script: runs once when a player joins, not per tick
 func join(key: StringName, name_text: String, avatar: GSAvatar = null) -> LmPlayer:
 	if players.has(key):
 		return players[key]
@@ -128,6 +135,7 @@ func join(key: StringName, name_text: String, avatar: GSAvatar = null) -> LmPlay
 	player.tick_rate = tick_rate
 	add_child(player)
 	players[key] = player
+	_rows.reseat()
 	_apply_body_mask(player)
 	apply_pass_through()
 	player.won = winners.has(String(key))
@@ -136,6 +144,7 @@ func join(key: StringName, name_text: String, avatar: GSAvatar = null) -> LmPlay
 	return player
 
 
+# hot-script: runs once when a player leaves, not per tick
 func leave(key: StringName) -> void:
 	var player: LmPlayer = players.get(key, null)
 
@@ -143,6 +152,7 @@ func leave(key: StringName) -> void:
 		return
 
 	players.erase(key)
+	_rows.reseat()
 	if block_rules != null:
 		block_rules.call(&"forget", key)
 	player.queue_free()
@@ -196,32 +206,52 @@ func step(delta: float) -> void:
 	if not authoritative:
 		return
 
-	if hold_clock.is_valid() and bool(hold_clock.call()):
-		for key: StringName in players:
-			var body: LmPlayer = players[key]
-			_apply_doors(body)
-			body.simulate(tick, delta)
+	var held := hold_clock.is_valid() and bool(hold_clock.call())
+	var playing := _move_players(delta, held)
+
+	if held:
 		return
 
 	var seconds := float(tick) / float(maxi(tick_rate, 1))
 
+	for player in playing:
+		_watch(player, seconds, delta)
+		fire_events(player)
+		_check_warps(player)
+		_check_exit(player)
+
+
+## Everybody's movement tick: one native call ([LmRows]), or player by player where the rows are not to be had. Returns who
+## is in play, which is not a caught player waiting to be put back. [param held]: under the cover bodies only settle.
+# hot-script: the walk is GSSimRosterLanes.run; the rest is the game's own doors, catches and keys
+func _move_players(delta: float, held: bool) -> Array[LmPlayer]:
+	var native: bool = config.native_walk and delta > 0.0 and _rows.ready(players)
+	var on := PackedByteArray()
+	var playing: Array[LmPlayer] = []  # perf-lint: allow alloc one list a tick
+
 	for key: StringName in players:
 		var player: LmPlayer = players[key]
 
-		if player.caught_left > 0.0:
+		if not held and player.caught_left > 0.0:
 			player.caught_left -= delta
 
 			if player.caught_left <= 0.0:
 				_put_back(player)
 
+			on.append(0)
 			continue
 
 		_apply_doors(player)
-		player.simulate(tick, delta)
-		_watch(player, seconds, delta)
-		fire_events(player)
-		_check_warps(player)
-		_check_exit(player)
+		playing.append(player)
+		on.append(int(native and player.before_tick(tick, delta)))
+
+		if not native:
+			player.simulate(tick, delta)
+
+	if native:
+		_rows.tick(tick, delta, on)
+
+	return playing
 
 
 func _put_back(player: LmPlayer) -> void:

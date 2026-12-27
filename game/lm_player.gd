@@ -127,9 +127,19 @@ func carry_lift(tick: int) -> void:
 
 
 func simulate(tick: int, delta: float) -> void:
+	if not before_tick(tick, delta):
+		return
+
+	step_controller(tick, delta)
+	global_position = controller.state.position
+
+
+## What comes before the controller's tick: the command and the lift. False when this body does not move this tick.
+# hot-script: the game's own key sampling, load gate and lift, as simulate did it
+func before_tick(tick: int, delta: float) -> bool:
 	# The world calls this by name, so a body the load gate froze is skipped here.
 	if is_inside_tree() and not can_process():
-		return
+		return false
 
 	# Offline the keys; on a server, whatever the bridge last applied from this player's input.
 	# Settling under the cover runs the body with its input off: it falls and lands, no keys.
@@ -138,8 +148,7 @@ func simulate(tick: int, delta: float) -> void:
 		controller.apply_command(sampler.sample(delta) if gate == null or gate.is_open() else GSFpsCommand.new())
 
 	carry_lift(tick)
-	step_controller(tick, delta)
-	global_position = controller.state.position
+	return true
 
 
 ## The controller's tick on the server: through [member walk] when the addon has it. A client's replay calls the controller.
