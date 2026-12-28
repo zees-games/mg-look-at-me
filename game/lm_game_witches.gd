@@ -3,7 +3,7 @@ extends "lm_game_senses.gd"
 ## What a witch sees and hears: gs-sim's `GSSimWitches` runs every witch for every player in one call a
 ## tick and moves their gaze and meters; this side sends the signals. Without the library no witch
 ## sees or hears anybody. A game's script that overrides `noise_radius`, `exposure`, `_clear_between`, `_listen` or
-## `_watch` is asked instead of the native step.
+## `_watch` is asked instead of the native step, and a level script's own `witch_doors` says which doors stand open.
 
 const STOCK := "lm_game_witches.gd"
 ## Steps that run inside `GSSimWitches` now, with nothing left to call.
@@ -18,6 +18,8 @@ var _witches: RefCounted = null
 var _witch_levels: Dictionary = {}
 ## Level instance id -> its door ids by slot, for [method _clear_by_slot].
 var _witch_slots: Dictionary = {}
+## Level instance id -> whether that level's script overrides `witch_doors`.
+var _own_doors: Dictionary = {}
 ## Whether a game's script overrides [method _watch] and [method _listen].
 var _own_watch: bool = false
 var _own_listen: bool = false
@@ -93,6 +95,8 @@ func _watch_after_own_listen(seen: Array[Object], levels: Array[Object], seconds
 func _open_doors(who: Array[LmPlayer]) -> void:
 	var movers: Array[Object] = []
 	var houses: Array[Object] = []
+	# Level instance id -> the door bodies its own `witch_doors` holds open, asked once a level.
+	var own: Dictionary = {}
 
 	for player in who:
 		var level := level_of(player)
@@ -102,12 +106,36 @@ func _open_doors(who: Array[LmPlayer]) -> void:
 			player.set_open_doors([])
 		elif _has_witches():
 			_know_level(level)
+			_ask_own_doors(level, own)
 			movers.append(player)
 			houses.append(level)
 
 	if not movers.is_empty():
 		# perf-lint: allow dynamic_call one a tick
-		_witches.call(&"open_doors", movers, houses, _witch_config(), seconds_now())
+		_witches.call(&"open_doors", movers, houses, _witch_config(), seconds_now(), own)
+
+
+## Puts into [param own] what [param level]'s own `witch_doors` holds open now, where its script overrides it.
+func _ask_own_doors(level: LmLevel, own: Dictionary) -> void:
+	var key := level.get_instance_id()
+
+	if own.has(key):
+		return
+
+	if not _own_doors.has(key):
+		var stock := GSNativeHooks.stock(level, "lm_level.gd")
+		_own_doors[key] = stock != null and GSNativeHooks.overridden(level, stock, ["witch_doors"], "witches: doors")
+
+	if not _own_doors[key]:
+		return
+
+	var rids: Array[RID] = []
+
+	for door_id: String in level.witch_doors(seconds_now(), config.witch_speed_scale, config.witch_head_sweep,
+			config.witch_door_seconds):
+		rids.append(level.door_rid(door_id))
+
+	own[key] = rids
 
 
 ## [method _watch_all] for one player.
