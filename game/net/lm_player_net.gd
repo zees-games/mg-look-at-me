@@ -3,7 +3,6 @@ extends GSNetBehaviour
 ## One player on the wire: movement (gs-player-controller's own sync, predicted by the owner), plus what everybody needs
 ## to draw them and what only they need to play. The server simulates for real; the owner predicts with the same controller.
 
-const LmNetCommand := preload("lm_net_command.gd")
 const LmPlayer := preload("../lm_player.gd")
 const LmSeatWire := preload("lm_seat_wire.gd")
 
@@ -40,7 +39,13 @@ var _seen_warp: int = -1
 var last_state_tick: int = -1
 
 
+## Both halves of a tick, a peer's command and the step, in gs-sim. The server and the predictor call it directly; the two
+## methods below are for a script that calls or extends them.
+var _work: RefCounted = LmSeatWire.work()
+
+
 func _register_net_vars() -> void:
+	use_net_work(_work, "lm_player_net.gd")
 	GSNativeHooks.moved(self, GSNativeHooks.stock(self, "lm_player_net.gd"), MOVED, "player snapshots", "pull, _net_state_applied or _net_interpolated")
 
 	for spec in GSFpsNetSync.state_specs():
@@ -68,17 +73,13 @@ func _register_net_vars() -> void:
 
 
 func _net_apply_input(input: GSNetInput, _tick: int) -> void:
-	var native := LmSeatWire.match_net()
-
-	if native != null:
-		native.call(&"apply_input", self, input)  # perf-lint: allow dynamic_call the library is optional
+	if _work != null:
+		_work.apply_input(self, input)
 
 
 func _net_simulate(tick: int, delta: float) -> void:
-	var native := LmSeatWire.match_net()
-
-	if native != null:
-		native.call(&"simulate", self, tick, delta, GSFpsNetSync.timer_scale)  # perf-lint: allow dynamic_call the library is optional
+	if _work != null:
+		_work.simulate(self, tick, delta)
 
 
 ## What the simulation left this player as, onto the wire's columns, all in gs-sim. Ping, warps and whatever else only the server
