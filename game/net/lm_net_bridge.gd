@@ -348,11 +348,9 @@ func ensure_game_ticked(tick: int) -> void:
 
 	_game_ticked_for = tick
 
-	for key: StringName in _behaviours:
-		var behaviour: LmPlayerNet = _behaviours[key]
-
-		if behaviour.player != null and behaviour.identity != null and behaviour.identity.owner_peer_id > 0:
-			behaviour.player.controller.apply_command(behaviour.last_move.duplicate_command())
+	# Only what a peer sent. A bot has no peer and is driven by the game itself, and an empty command
+	# applied over the top of that would stand it still.
+	LmSeatWire.commands(_behaviours)
 
 	# The house's tick is the server's: step() counts one, so it starts one short. The witches
 	# are posed from it on both ends, and a house a tick off from its clients is a witch a tick

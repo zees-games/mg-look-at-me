@@ -9,6 +9,7 @@ const LmEvents := preload("lm_events.gd")
 const LmNetCommand := preload("lm_net_command.gd")
 const LmNetLink := preload("lm_net_link.gd")
 const LmPlayerNet := preload("lm_player_net.gd")
+const LmSeatWire := preload("lm_seat_wire.gd")
 const LmRequest := preload("lm_request.gd")
 
 const LmGame := preload("../lm_game.gd")
