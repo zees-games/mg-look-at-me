@@ -13,8 +13,6 @@ func _say_ready() -> void:
 const STEP_FORMAT := "Level %d of %d — %s"
 const HOLDS_FORMAT := "Holding: %s"
 
-## Everybody's figure of one frame, posed in one native call after the loop.
-var _figures := GSHumanoidFigureBatch.new()
 var _hud_level := -1
 var _hud_last := -1
 var _hud_step := ""
@@ -290,7 +288,6 @@ func _act(action: String, args: Dictionary = {}) -> void:
 
 
 
-# hot-script: scene glue per frame, the figures are posed by the native batch
 func _process(delta: float) -> void:
 	if touch != null:
 		touch.sync(_covered() or (platform != null and platform.is_input_blocked()))
@@ -316,21 +313,12 @@ func _process(delta: float) -> void:
 	for n: int in game.levels:
 		(game.levels[n] as Node3D).visible = n == player.level
 
-	_draw_witches()
-	_swing_doors(get_process_delta_time())
-	_show_events(get_process_delta_time())
+	_draw_house(get_process_delta_time())
 
-	for key: StringName in game.players:
-		var other: LmPlayer = game.players[key]
-		# Only the people in the same house: the others are on another level, out of sight.
-		other.visible = other.level == player.level
-		other.present_body(other == player and not third_person, other == player, _figures)
-		# Everybody else's beam, from their eye along their look: nearest few cast shadows.
-		crowd.set_lit(key, other != player and other.flashlight and other.level == player.level)
-		crowd.place(key, other.eye_position(), other.look_direction())
-
-	var _posed := _figures.flush()
-	crowd.retain(game.players.keys())
+	# Everybody in this house, their beams and their figures, gathered and placed in one call.
+	if _people != null:
+		var drawn: Array = _people.call(&"people", game.players, player, crowd, third_person)  # perf-lint: allow dynamic_call the library is optional
+		GSHumanoidFigureBatch.animate_all(drawn[1], drawn[2], drawn[3])
 
 	var level := game.level_of(player)
 

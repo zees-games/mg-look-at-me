@@ -14,6 +14,8 @@ const MOVED: Array[String] = [
 
 ## The `GSSimWitches` the witches run in; null until the first watch, and without the library.
 var _witches: RefCounted = null
+## The witches' poses as a suite or a script asks for one; the drawing asks inside gs-sim.
+var _pose: RefCounted = GSNativeHooks.make(&"GSSimWitchDraw", "a witch has no pose")
 ## Level instance id -> true, for every level registered with [member _witches].
 var _witch_levels: Dictionary = {}
 ## Level instance id -> its door ids by slot, for [method _clear_by_slot].
@@ -273,38 +275,14 @@ func exposure(player: LmPlayer, level: LmLevel, index: int, seconds: float) -> f
 	return rates[index] if index < rates.size() else 0.0
 
 
-## Witch [param index]'s pose for [param player]: the clock's, with her head where she has turned
-## it to look at a sound or the light ([method _watch_all]) when she has.
+## Witch [param index]'s pose for [param player]: the clock's, held back by the seconds she has stood listening or
+## run, with her head where she has turned it and herself where she runs at a sound. Empty without the library.
 func witch_pose_for(player: LmPlayer, level: LmLevel, index: int, seconds: float) -> Dictionary:
-	return _pose_of(level, index, seconds, player.gaze.get(index, {}))
+	if _pose == null or not _has_witches():
+		return {}
 
-
-## The clock's pose, held back by the seconds she has stood listening or run (`stall`: her walk
-## is still a function of time, only a time that did not pass while she stood), her head where
-## she has turned it, and where she is while she runs at a sound or walks back to her path.
-func _pose_of(level: LmLevel, index: int, seconds: float, state: Dictionary) -> Dictionary:
-	var stall := float(state.get("stall", 0.0))
-	var pose := level.witch_pose(index, maxf(seconds - stall, 0.0), config.witch_speed_scale, config.witch_head_sweep, config.witch_door_seconds)
-	pose["listening"] = false
-	pose["running"] = false
-
-	if state.is_empty():
-		return pose
-
-	pose["head"] = float(state["head"])
-	var mode := int(state["mode"])
-	pose["listening"] = mode == MODE_LISTEN
-	# Facing a sound, not walking: both the listen and the turn stand still.
-	pose["still"] = mode == MODE_LISTEN or mode == MODE_TURN
-
-	if mode == MODE_CHASE or mode == MODE_BACK:
-		pose["at"] = state["pos"]
-		pose["facing"] = float(state["face"])
-		pose["running"] = mode == MODE_CHASE
-		pose["door"] = ""
-		pose["open"] = 0.0
-
-	return pose
+	_know_level(level)
+	return _pose.call(&"pose", _witches, _witch_config(), player, level, _witch_slots[level.get_instance_id()], index, seconds)  # perf-lint: allow dynamic_call the library is optional
 
 
 ## Somebody's voice went out: a witch near them hears it for a moment. Server only, and cheap:
