@@ -17,6 +17,8 @@ func ensure_runtime() -> GSProfileRuntime:
 
 ## Everybody's movement tick as one native loop.
 var _rows := LmRows.new()
+## `GSSimLookAtMePlay`: who moves, the lifts, and for whom something is due.
+var _play: RefCounted = GSNativeHooks.make(&"GSSimLookAtMePlay", "nobody moves, and no lift or event runs")
 ## Who [method _move_players] found in play this tick: one list, filled again every tick.
 var _playing: Array[LmPlayer] = []
 
@@ -220,41 +222,45 @@ func step(delta: float) -> void:
 
 	_watch_tick(playing, seconds, delta)
 
-	for player in playing:
+	if _play == null:
+		return
+
+	for player: LmPlayer in _play.due(self, playing, levels, config.slam_clear):
 		fire_events(player)
 		_check_warps(player)
 		_check_exit(player)
 
 
-## Everybody's movement tick: one native call ([LmRows]), or player by player where the rows are not to be had. Returns who
-## is in play, which is not a caught player waiting to be put back. [param held]: under the cover bodies only settle.
-# hot-script: the walk is GSSimRosterLanes.run; the rest is the game's own doors, catches and keys
+## Everybody's movement tick, in gs-sim: `GSSimLookAtMePlay` finds who moves and carries whoever rides a lift, [LmRows] walks
+## them. Returns who is in play, which is not a caught player waiting to be put back. [param held]: under the cover bodies
+## only settle. Without the rows each player's own `simulate` runs instead.
 func _move_players(delta: float, held: bool) -> Array[LmPlayer]:
-	var native: bool = config.native_walk and delta > 0.0 and _rows.ready(players)
-	var on := PackedByteArray()
 	_playing.clear()
 
-	for key: StringName in players:
-		var player: LmPlayer = players[key]
+	if _play == null:
+		return _playing
 
-		if not held and player.caught_left > 0.0:
-			player.caught_left -= delta
+	var native: bool = config.native_walk and delta > 0.0 and _rows.ready(players)
+	_play.begin(players, held, native, delta, tick, tick_rate)
+	_playing.assign(_play.playing)
 
-			if player.caught_left <= 0.0:
-				_put_back(player)
+	for player: LmPlayer in _play.back:
+		_put_back(player)
 
-			on.append(0)
-			continue
-
-		_playing.append(player)
-		on.append(int(native and player.before_tick(tick, delta)))
-
-		if not native:
+	if not native:
+		for player in _playing:
 			player.simulate(tick, delta)
+		return _playing
 
-	if native:
-		_rows.tick(tick, delta, on)
+	var on: PackedByteArray = _play.on
+	var at: PackedInt32Array = _play.asked_at
+	var asked: Array = _play.asked
 
+	# This machine's own keys, and a script that overrides the step before the walk.
+	for i in at.size():
+		on[at[i]] = int((asked[i] as LmPlayer).before_tick(tick, delta))
+
+	_rows.tick(tick, delta, on)
 	return _playing
 
 
@@ -386,13 +392,8 @@ func describe_lines() -> PackedStringArray:
 
 ## Every level's lift cars at this tick's time, on every end, so a mirror draws the car where the server has it.
 func _pose_lifts() -> void:
-	var seconds := float(tick) / float(maxi(tick_rate, 1))
-
-	for number: int in levels:
-		var level: LmLevel = levels[number]
-
-		if not level.lifts.is_empty():
-			level.lift_pose(seconds)
+	if _play != null:
+		_play.pose(levels, float(tick) / float(maxi(tick_rate, 1)))
 
 
 ## The house this session was asked to open on (the start menu, a "Play map" link), or empty. By path:
