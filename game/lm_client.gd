@@ -237,6 +237,9 @@ func _build_settings() -> void:
 		_refresh_key_line()
 		return
 
+	# Props follow the texture quality; High and above can also draw the optional packs (gs-map ui/gs_map_tier_row.gd).
+	GSMapTextureTier.follow(settings.settings)
+	(load("res://addons/gs_map/store/gs_map_store.gd") as Script).set("tier_pack", {"id": "gamemann/common-props-{tier}", "version": "1.0.0", "group": "game-lam"})
 	settings.bind_camera(camera)
 
 	if audio != null:
