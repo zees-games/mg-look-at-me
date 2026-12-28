@@ -54,6 +54,17 @@ var _probe: GSCameraProbe = null
 var _fade: GSCameraFade = null
 var _focus: Marker3D = null
 
+## The per-frame input and camera loops, in gs-sim's `GSSimClientFrame`.
+var _client_frame: Object = _make_client_frame()
+
+
+static func _make_client_frame() -> Object:
+	var frame := GSNativeHooks.make(&"GSSimClientFrame", "the client sends no input and its camera does not move")
+	if frame != null:
+		frame.call(&"setup", [GSFpsCommand, GSSpectatorFreeCam, GSCameraProbe])  # perf-lint: allow dynamic_call the library is optional
+	return frame
+
+
 var _env: Environment = null
 var _witch_views: Dictionary = {}
 
@@ -287,32 +298,17 @@ func _hold_names(level: LmLevel) -> PackedStringArray:
 ## [GSCameraProbe] (set 3.2 m back it sat inside walls). The server's `mp_forceview` applies here
 ## every frame.
 func _place_camera() -> void:
-	third_person = game.view_rules.resolve(third_person)
-	var eye := player.drawn_eye_position()
-	var basis := Basis.from_euler(Vector3(deg_to_rad(player.controller.state.pitch), deg_to_rad(player.controller.state.yaw), 0.0))
+	if _client_frame != null:
+		_client_frame.call(&"look_at_me_camera", self, LmGame.LAYER_WORLD)  # perf-lint: allow dynamic_call the library is optional
 
-	if _fade == null:
-		_fade = GSCameraFade.new()
-		_fade.name = "Fade"
-		_fade.bodies_fn = _other_players
-		camera.add_child(_fade)
 
-	if third_person:
-		if _probe == null:
-			_probe = GSCameraProbe.new(camera.get_world_3d(), LmGame.LAYER_WORLD)
-		var back := basis.z * 3.2 + Vector3(0, 0.6, 0)
-		camera.global_transform = Transform3D(basis, _probe.resolve(eye, eye + back, get_process_delta_time()))
-		if _focus == null or _focus.get_parent() != player:
-			_focus = Marker3D.new()
-			_focus.name = "CameraFocus"
-			_focus.position = Vector3(0.0, 1.5, 0.0)
-			player.add_child(_focus)
-		_fade.focus = _focus
-	else:
-		if _probe != null:
-			_probe.reset()
-		camera.global_transform = Transform3D(basis, eye)
-		_fade.focus = null
+## The camera fade, the first time the camera is placed.
+func _make_fade() -> GSCameraFade:
+	_fade = GSCameraFade.new()
+	_fade.name = "Fade"
+	_fade.bodies_fn = _other_players
+	camera.add_child(_fade)
+	return _fade
 
 
 ## Everybody else in the house, for the camera fade: hidden at the lens, faded between the
