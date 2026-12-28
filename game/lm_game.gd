@@ -209,6 +209,8 @@ func step(delta: float) -> void:
 		return
 
 	var held := hold_clock.is_valid() and bool(hold_clock.call())
+	_playing.assign(players.values())
+	_open_doors(_playing)
 	var playing := _move_players(delta, held)
 
 	if held:
@@ -244,7 +246,6 @@ func _move_players(delta: float, held: bool) -> Array[LmPlayer]:
 			on.append(0)
 			continue
 
-		_apply_doors(player)
 		_playing.append(player)
 		on.append(int(native and player.before_tick(tick, delta)))
 

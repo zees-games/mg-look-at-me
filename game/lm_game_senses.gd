@@ -22,27 +22,12 @@ func send_to(player: LmPlayer, number: int) -> void:
 
 
 func _apply_doors(player: LmPlayer) -> void:
-	var level := level_of(player)
-	var rids: Array[RID] = []
-	player.lift_level = level if level != null and not level.lifts.is_empty() else null
-
-	if level != null:
-		var ids: Dictionary = player.opened.duplicate()
-
-		# A door a witch is opening is open for everybody while she has it open: the same clock
-		# on every machine, so a predicting client agrees with the server (Decision 2).
-		for door_id: String in level.witch_doors(seconds_now(), config.witch_speed_scale, config.witch_head_sweep, config.witch_door_seconds):
-			ids[door_id] = true
-
-		for door_id: String in ids:
-			var rid := level.door_rid(door_id)
-
-			if rid.is_valid():
-				rids.append(rid)
-
-	player.set_open_doors(rids)
+	_open_doors([player] as Array[LmPlayer])
 
 
+## The witches' part does it (lm_game_witches.gd).
+func _open_doors(_who: Array[LmPlayer]) -> void:
+	pass
 
 
 ## What [param key] would interact with now: {"kind": item|door|station, "id", "text"} or {}.

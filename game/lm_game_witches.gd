@@ -54,6 +54,28 @@ func _watch_all(watched: Array[LmPlayer], seconds: float, delta: float, fills: b
 		said.emit(key, "SHE SEES YOU")
 
 
+## The doors each of [param who] walks through now: what he opened, and what a witch holds open by the clock every
+## machine shares, so a predicting client agrees with the server (Decision 2). One native call for everybody.
+func _open_doors(who: Array[LmPlayer]) -> void:
+	var movers: Array[Object] = []
+	var houses: Array[Object] = []
+
+	for player in who:
+		var level := level_of(player)
+
+		if level == null:
+			player.lift_level = null
+			player.set_open_doors([])
+		elif _has_witches():
+			_know_level(level)
+			movers.append(player)
+			houses.append(level)
+
+	if not movers.is_empty():
+		# perf-lint: allow dynamic_call one a tick
+		_witches.call(&"open_doors", movers, houses, _witch_config(), seconds_now())
+
+
 ## [method _watch_all] for one player.
 func _watch(player: LmPlayer, seconds: float, delta: float) -> void:
 	_watch_all([player] as Array[LmPlayer], seconds, delta)
