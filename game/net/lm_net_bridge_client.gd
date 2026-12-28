@@ -149,42 +149,10 @@ func _ask(kind: int, data: Dictionary) -> void:
 
 ## One tick on a connected client: the command into the history, predicted, and sent.
 func client_tick(tick: int, command: GSFpsCommand) -> void:
-	if net == null or net.is_server or game == null:
-		return
+	var native := LmSeatWire.match_net()
 
-	var packet := LmNetCommand.new()
-	packet.tick = tick
-	packet.delta = net.clock.tick_duration()
-	packet.move = command if command != null else GSFpsCommand.new()
-	net.local_inputs().push(packet)
-	var mine: LmPlayerNet = _behaviours.get(local_key, null)
-
-	if mine != null:
-		mine.last_move = packet.move
-
-	if link != null:
-		var payload := net.encode_ack()
-		var writer := GSNetWriter.new()
-		GSNetInput.write_batch(writer, _input_copies(packet))
-		payload.append_array(writer.to_bytes())
-		link.send_input(payload)
-
-	if _client_ticked_for != tick:
-		_client_ticked_for = tick
-		game.tick = tick
-
-		# Through the predictor, which remembers each tick: a snapshot can only skip its replay when the
-		# tick it describes was remembered.
-		net.predict_tick(tick, packet)
-
-
-## [param packet] and the commands before it from the local replay history, oldest first, for
-## one input packet. See [constant INPUT_COPIES].
-func _input_copies(packet: GSNetInput) -> Array:
-	var batch: Array = Array(net.local_inputs().recent(INPUT_COPIES, packet.tick - 1))
-	batch = batch.slice(maxi(0, batch.size() - (INPUT_COPIES - 1)))
-	batch.append(packet)
-	return batch
+	if native != null:
+		native.call(&"client_tick", self, tick, command if command != null else GSFpsCommand.new(), INPUT_COPIES)  # perf-lint: allow dynamic_call the library is optional
 
 
 func _on_event(message: GSNetMessage) -> void:

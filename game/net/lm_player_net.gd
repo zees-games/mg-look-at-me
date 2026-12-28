@@ -68,26 +68,17 @@ func _register_net_vars() -> void:
 
 
 func _net_apply_input(input: GSNetInput, _tick: int) -> void:
-	var command := input as LmNetCommand
+	var native := LmSeatWire.match_net()
 
-	if command != null:
-		last_move = command.move
+	if native != null:
+		native.call(&"apply_input", self, input)  # perf-lint: allow dynamic_call the library is optional
 
 
 func _net_simulate(tick: int, delta: float) -> void:
-	if player == null:
-		return
+	var native := LmSeatWire.match_net()
 
-	if identity != null and identity.is_authoritative:
-		if bridge != null:
-			bridge.ensure_game_ticked(tick)
-	else:
-		# The prediction: the same controller, the same command, the same doors excluded.
-		player.controller.apply_command(last_move.duplicate_command())
-		player.carry_lift(tick)
-		player.controller.simulate_tick(tick, delta)
-
-	pull()
+	if native != null:
+		native.call(&"simulate", self, tick, delta, GSFpsNetSync.timer_scale)  # perf-lint: allow dynamic_call the library is optional
 
 
 ## What the simulation left this player as, onto the wire's columns, all in gs-sim. Ping, warps and whatever else only the server
