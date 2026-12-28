@@ -50,27 +50,6 @@ const WHISPER_BEHIND := &"whisper_behind"
 ## for an owner's house that has more. Past that, the furthest ones go unheard.
 const MAX_DRONES := 14
 
-## The heartbeat: silent below this meter...
-const HEART_FROM := 0.2
-## ...and the gap between one lub-dub and the next, slow to racing.
-const HEART_GAP_SLOW := 1.0
-const HEART_GAP_FAST := 0.32
-## The dub follows the lub this soon.
-const HEART_DUB := 0.18
-## Loudness in decibels across the meter.
-const HEART_DB_QUIET := -20.0
-const HEART_DB_LOUD := -5.0
-
-## Seconds between creaks: somewhere in this range, rolled each time.
-## Seconds between the far-off doors.
-const FAR_GAP_MIN := 35.0
-const FAR_GAP_MAX := 90.0
-const CREAK_GAP_MIN := 6.0
-const CREAK_GAP_MAX := 16.0
-## How far from the ears a creak is put: close enough to hear, far enough to be somewhere else.
-const CREAK_NEAR := 5.0
-const CREAK_FAR := 13.0
-
 var manager: GSAudioManager = null
 
 ## Quiet moods under the house (gs-audio's stock set); the old bed plays only when none loaded.
@@ -83,6 +62,7 @@ var meter: float = 0.0
 ## played turns them off.
 var house_sounds: bool = true
 
+var _native: RefCounted = GSNativeHooks.make(&"GSSimWitchAudio", "the heartbeat, the house and the witches' hum are silent")
 var _until_beat := 0.0
 var _beat_second := false
 var _until_creak := 4.0
@@ -297,63 +277,10 @@ func listen_from(at: Vector3) -> void:
 		manager.listener_position = at
 
 
+## The heartbeat, the house's bed, its far slams and its creaks: gs-sim's (`GSSimWitchAudio`).
 func _process(delta: float) -> void:
-	if manager == null:
-		return
-
-	_house(delta)
-
-	if meter < HEART_FROM:
-		_until_beat = 0.0
-		return
-
-	_until_beat -= delta
-
-	if _until_beat > 0.0:
-		return
-
-	# A real heart's lub-dub: two beats close together, then the gap, which shortens with fear.
-	var gap := lerpf(HEART_GAP_SLOW, HEART_GAP_FAST, clampf((meter - HEART_FROM) / (1.0 - HEART_FROM), 0.0, 1.0))
-	_until_beat = HEART_DUB if not _beat_second else gap - HEART_DUB
-	_beat_second = not _beat_second
-	var volume := db_to_linear(lerpf(HEART_DB_QUIET, HEART_DB_LOUD, meter))
-	var _beat := manager.play(HEARTBEAT, volume, 1.0 if _beat_second else 0.85)
-
-
-## The bed under everything, and now and then a board somewhere near.
-func _house(delta: float) -> void:
-	if not house_sounds:
-		if _ambience != 0:
-			manager.stop(_ambience)
-			_ambience = 0
-		return
-
-	if ambient != null and ambient.has_moods():
-		if _ambience != 0:
-			manager.stop(_ambience)
-			_ambience = 0
-	elif _ambience == 0 or not manager.is_playing(_ambience):
-		_ambience = manager.play(AMBIENCE)
-
-	_until_far -= delta
-
-	if _until_far <= 0.0:
-		# Far off, once in a long while: a door slammed on the other side of the house, low. It
-		# says the house is bigger than what you can see, and that something moves in it.
-		_until_far = _rng.randf_range(FAR_GAP_MIN, FAR_GAP_MAX)
-		var way := _rng.randf() * TAU
-		var _slammed := manager.play_at(SLAM, manager.listener_position + Vector3(sin(way) * 24.0, 0.5, cos(way) * 24.0), 0.45, 0.8)
-
-	_until_creak -= delta
-
-	if _until_creak > 0.0:
-		return
-
-	_until_creak = _rng.randf_range(CREAK_GAP_MIN, CREAK_GAP_MAX)
-	var angle := _rng.randf() * TAU
-	var away := _rng.randf_range(CREAK_NEAR, CREAK_FAR)
-	var at := manager.listener_position + Vector3(sin(angle) * away, _rng.randf_range(-0.5, 1.5), cos(angle) * away)
-	var _creaked := manager.play_at(CREAK, at)
+	if _native != null:
+		_native.call(&"tick", self, delta)  # perf-lint: allow dynamic_call the library is optional
 
 
 ## Plays catalogue [param id] as the server asked (`LmEvents.Kind.SOUND`). An id the catalogue
@@ -445,40 +372,11 @@ func scream() -> bool:
 	return manager != null and manager.play(SCREAM) != 0
 
 
-## Keeps witch [param key]'s drone where she is, starting it when she comes within earshot.
-## Asked every frame: the manager refuses a sound beyond `max_distance` at start, so asking once
-## from the far end of the level would never be heard.
-func witch(key: String, at: Vector3) -> void:
-	if manager == null:
-		return
-
-	var handle := int(_drones.get(key, 0))
-
-	if handle != 0 and manager.is_playing(handle):
-		manager.move(handle, at)
-		return
-
-	handle = manager.play_at(WITCH_DRONE, at)
-
-	if handle != 0:
-		_drones[key] = handle
-	else:
-		_drones.erase(key)
-
-
-## Silences every drone not in [param keep] (the witches of the level the player is on).
-func keep_witches(keep: Dictionary) -> void:
-	if manager == null:
-		return
-
-	for key: String in _drones.keys():
-		if not keep.has(key):
-			manager.stop(int(_drones[key]))
-			_drones.erase(key)
-
-
+## Silences every drone. The witches' own are started, moved and stopped by the drawing
+## (`GSSimWitchDraw`).
 func forget_witches() -> void:
-	keep_witches({})
+	if _native != null:
+		_native.call(&"keep", self, {})  # perf-lint: allow dynamic_call the library is optional
 
 
 ## Witch keys whose drone is sounding now.
