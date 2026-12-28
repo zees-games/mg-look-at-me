@@ -14,6 +14,8 @@ const MOVED: Array[String] = [
 
 ## The `GSSimWitches` the witches run in; null until the first watch, and without the library.
 var _witches: RefCounted = null
+## Who stands in which house, for the witches' lists.
+var _housed: RefCounted = GSNativeHooks.make(&"GSSimLookAtMeHoused", "no witch opens a door or sees anybody")
 ## The witches' poses as a suite or a script asks for one; the drawing asks inside gs-sim.
 var _pose: RefCounted = GSNativeHooks.make(&"GSSimWitchDraw", "a witch has no pose")
 ## Level instance id -> true, for every level registered with [member _witches].
@@ -30,38 +32,28 @@ var _own_listen: bool = false
 ## Every witch on each of [param watched]'s levels looks for them, and their meters move. With
 ## [param fills] off they only listen and turn.
 func _watch_all(watched: Array[LmPlayer], seconds: float, delta: float, fills: bool = true) -> void:
-	if not _has_witches():
+	if _housed == null or not _has_witches():
 		return
 
-	var seen: Array[Object] = []
-	var levels: Array[Object] = []
+	# Behind its client's cover a player sees nothing, so a witch's look must not fill its meter.
+	# The one place a catch starts; the rest of the tick (doors, exits) is not a harm. A catch
+	# already in progress is stepped before this and is not interrupted.
+	_housed.gather(self, watched, levels, fills, harm_gate)
+	var seen: Array[Object] = _housed.players
+	var houses: Array[Object] = _housed.houses
 
-	for player in watched:
-		var level := level_of(player)
-
-		if level == null:
-			continue
-
-		# Behind its client's cover a player sees nothing, so a witch's look must not fill its meter.
-		# The one place a catch starts; the rest of the tick (doors, exits) is not a harm. A catch
-		# already in progress is stepped before this and is not interrupted.
-		if fills and not can_be_harmed(player.player_key):
-			player.seen_by = 0
-			continue
-
+	for level: LmLevel in _housed.distinct:
 		_know_level(level)
-		seen.append(player)
-		levels.append(level)
 
 	if seen.is_empty():
 		return
 
 	if fills and _own_listen:
-		_watch_after_own_listen(seen, levels, seconds, delta)
+		_watch_after_own_listen(seen, houses, seconds, delta)
 		return
 
 	# perf-lint: allow dynamic_call one a tick
-	var told: PackedInt32Array = _witches.call(&"watch_all", seen, levels, _witch_config(), _watch_rules(),
+	var told: PackedInt32Array = _witches.call(&"watch_all", seen, houses, _witch_config(), _watch_rules(),
 		seconds, delta, _witch_space(), fills)
 
 	for i in range(0, told.size(), 2):
@@ -95,26 +87,29 @@ func _watch_after_own_listen(seen: Array[Object], levels: Array[Object], seconds
 ## The doors each of [param who] walks through now: what he opened, and what a witch holds open by the clock every
 ## machine shares, so a predicting client agrees with the server (Decision 2). One native call for everybody.
 func _open_doors(who: Array[LmPlayer]) -> void:
-	var movers: Array[Object] = []
-	var houses: Array[Object] = []
+	if _housed == null:
+		return
+
+	_housed.gather(self, who, levels, false, Callable())
+
+	for player: LmPlayer in _housed.outside:
+		player.lift_level = null
+		player.set_open_doors([])
+
+	var movers: Array[Object] = _housed.players
+
+	if movers.is_empty() or not _has_witches():
+		return
+
 	# Level instance id -> the door bodies its own `witch_doors` holds open, asked once a level.
 	var own: Dictionary = {}
+	var houses: Array[Object] = _housed.houses
 
-	for player in who:
-		var level := level_of(player)
+	for level: LmLevel in _housed.distinct:
+		_know_level(level)
+		_ask_own_doors(level, own)
 
-		if level == null:
-			player.lift_level = null
-			player.set_open_doors([])
-		elif _has_witches():
-			_know_level(level)
-			_ask_own_doors(level, own)
-			movers.append(player)
-			houses.append(level)
-
-	if not movers.is_empty():
-		# perf-lint: allow dynamic_call one a tick
-		_witches.call(&"open_doors", movers, houses, _witch_config(), seconds_now(), own)
+	_witches.open_doors(movers, houses, _witch_config(), seconds_now(), own)
 
 
 ## Puts into [param own] what [param level]'s own `witch_doors` holds open now, where its script overrides it.
