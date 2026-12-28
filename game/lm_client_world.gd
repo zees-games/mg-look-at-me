@@ -58,6 +58,9 @@ var _focus: Marker3D = null
 var _client_frame: Object = _make_client_frame()
 
 
+static var _who: RefCounted = GSNativeHooks.make(&"GSSimSides", "the camera fades no other player's body")
+
+
 static func _make_client_frame() -> Object:
 	var frame := GSNativeHooks.make(&"GSSimClientFrame", "the client sends no input and its camera does not move")
 	if frame != null:
@@ -314,12 +317,7 @@ func _make_fade() -> GSCameraFade:
 ## Everybody else in the house, for the camera fade: hidden at the lens, faded between the
 ## third-person camera and you.
 func _other_players() -> Array:
-	var out: Array = []
-	for key in game.players:
-		var other: Node3D = game.players[key]
-		if other != player and is_instance_valid(other):
-			out.append(other)
-	return out
+	return _who.others(game.players, player) if _who != null else []
 
 
 ## The house for one frame, in gs-sim's `GSSimWitchDraw`: each witch where the clock puts her, her footfalls and
