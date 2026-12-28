@@ -2,12 +2,25 @@ extends "lm_game_senses.gd"
 
 ## What a witch sees and hears: gs-sim's `GSSimWitches` runs every witch for every player in one call a
 ## tick and moves their gaze and meters; this side sends the signals. Without the library no witch
-## sees or hears anybody.
+## sees or hears anybody. A game's script that overrides `noise_radius`, `exposure`, `_clear_between`, `_listen` or
+## `_watch` is asked instead of the native step.
+
+const STOCK := "lm_game_witches.gd"
+## Steps that run inside `GSSimWitches` now, with nothing left to call.
+const MOVED: Array[String] = [
+	"_watch_script", "_watch_native", "_watch_call", "_listen_witch", "_sense", "_mode_walk", "_mode_listen", "_mode_turn", "_mode_chase",
+	"_mode_back", "witch_pose_for", "_pose_of",
+]
 
 ## The `GSSimWitches` the witches run in; null until the first watch, and without the library.
 var _witches: RefCounted = null
 ## Level instance id -> true, for every level registered with [member _witches].
 var _witch_levels: Dictionary = {}
+## Level instance id -> its door ids by slot, for [method _clear_by_slot].
+var _witch_slots: Dictionary = {}
+## Whether a game's script overrides [method _watch] and [method _listen].
+var _own_watch: bool = false
+var _own_listen: bool = false
 
 
 ## Every witch on each of [param watched]'s levels looks for them, and their meters move. With
@@ -39,6 +52,10 @@ func _watch_all(watched: Array[LmPlayer], seconds: float, delta: float, fills: b
 	if seen.is_empty():
 		return
 
+	if fills and _own_listen:
+		_watch_after_own_listen(seen, levels, seconds, delta)
+		return
+
 	# perf-lint: allow dynamic_call one a tick
 	var told: PackedInt32Array = _witches.call(&"watch_all", seen, levels, _witch_config(), _watch_rules(),
 		seconds, delta, _witch_space(), fills)
@@ -50,8 +67,25 @@ func _watch_all(watched: Array[LmPlayer], seconds: float, delta: float, fills: b
 			listened.emit(key, told[i + 1])
 			continue
 
-		caught.emit(key)
-		said.emit(key, "SHE SEES YOU")
+		_catch(key)
+
+
+func _catch(key: StringName) -> void:
+	caught.emit(key)
+	said.emit(key, "SHE SEES YOU")
+
+
+## [method _watch_all] where a game's script listens itself: [method _listen] for each of [param seen], then the meters.
+func _watch_after_own_listen(seen: Array[Object], levels: Array[Object], seconds: float, delta: float) -> void:
+	for i in seen.size():
+		_listen(seen[i] as LmPlayer, levels[i] as LmLevel, seconds, delta)
+
+	# perf-lint: allow dynamic_call one a tick
+	var filled: PackedInt32Array = _witches.call(&"fill_all", seen, levels, _witch_config(), _watch_rules(),
+		seconds, delta, _witch_space())
+
+	for i in filled:
+		_catch((seen[i] as LmPlayer).player_key)
 
 
 ## The doors each of [param who] walks through now: what he opened, and what a witch holds open by the clock every
@@ -81,11 +115,47 @@ func _watch(player: LmPlayer, seconds: float, delta: float) -> void:
 	_watch_all([player] as Array[LmPlayer], seconds, delta)
 
 
+## The tick's watch for everybody: in one call, or by [method _watch] each where a game's script overrides it.
+func _watch_tick(watched: Array[LmPlayer], seconds: float, delta: float) -> void:
+	if not (_has_witches() and _own_watch):
+		_watch_all(watched, seconds, delta)
+		return
+
+	for player in watched:
+		if level_of(player) != null:
+			_watch(player, seconds, delta)
+
+
 func _has_witches() -> bool:
 	if _witches == null and GSSim.has(&"witches"):
 		_witches = ClassDB.instantiate(&"GSSimWitches")
+		_hook_witches()
 
 	return _witches != null
+
+
+## Hands [member _witches] what a game's script overrides of the witches' steps.
+func _hook_witches() -> void:
+	var stock := GSNativeHooks.stock(self, STOCK)
+
+	if stock == null or stock == get_script():
+		return
+
+	_own_watch = GSNativeHooks.overridden(self, stock, ["_watch"], "witches: watch")
+	_own_listen = GSNativeHooks.overridden(self, stock, ["_listen"], "witches: listen")
+	_witches.call(&"set_hooks",
+		noise_radius if GSNativeHooks.overridden(self, stock, ["noise_radius"], "witches: noise") else Callable(),
+		_clear_by_slot if GSNativeHooks.overridden(self, stock, ["_clear_between"], "witches: line of sight") else Callable(),
+		exposure if GSNativeHooks.overridden(self, stock, ["exposure"], "witches: exposure") else Callable())
+	GSNativeHooks.moved(self, stock, MOVED, "witches",
+		"noise_radius, exposure, _clear_between, _listen or _watch")
+
+
+## [method _clear_between] as `GSSimWitches` asks it, with the open door by its slot (-1 for none).
+func _clear_by_slot(from: Vector3, to: Vector3, player: LmPlayer, slot: int) -> bool:
+	var level := level_of(player)
+	var slots: Array = _witch_slots.get(level.get_instance_id(), []) if level != null else []
+	return _clear_between(from, to, player, str(slots[slot]) if slot >= 0 and slot < slots.size() else "")
 
 
 func _witch_space() -> PhysicsDirectSpaceState3D:
@@ -128,6 +198,7 @@ func _register_witches(level: LmLevel, key: int) -> void:
 		if not is_instance_id_valid(old):
 			_witches.call(&"remove_level", old)
 			_witch_levels.erase(old)
+			_witch_slots.erase(old)
 
 	_witches.call(&"clear_level", key)
 	var slots: Array[String] = []
@@ -155,6 +226,7 @@ func _register_witches(level: LmLevel, key: int) -> void:
 
 	_witches.call(&"set_doors", key, rids)
 	_witch_levels[key] = true
+	_witch_slots[key] = slots
 
 
 ## How fast each witch of [param level] fills [param player]'s meter, per second, 0 for one who cannot
