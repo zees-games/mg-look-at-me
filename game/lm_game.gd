@@ -216,8 +216,9 @@ func step(delta: float) -> void:
 
 	var seconds := float(tick) / float(maxi(tick_rate, 1))
 
+	_watch_all(playing, seconds, delta)
+
 	for player in playing:
-		_watch(player, seconds, delta)
 		fire_events(player)
 		_check_warps(player)
 		_check_exit(player)

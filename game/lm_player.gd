@@ -54,7 +54,7 @@ var spooked_at: float = -1000.0
 
 ## Per witch index, what she is doing about this player: {"head": her head's yaw now, "notice":
 ## seconds a sound or the light has been perceived, "alert": she has reacted, "hold": seconds
-## the alert has left, "at": where she is looking}. The server's alone (see LmGame._listen).
+## the alert has left, "at": where she is looking}. The server's alone (see LmGame._watch_all).
 var gaze: Dictionary = {}
 ## Seconds left of the noise a door or a switch makes, on top of footsteps.
 var noise_left: float = 0.0

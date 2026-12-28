@@ -405,6 +405,7 @@ func _draw_witches() -> void:
 
 	if level != null:
 		var n := player.level
+		var rates := game.exposures(player, level, seconds) if player.caught_left <= 0.0 else PackedFloat64Array()
 
 		for i in level.witches.size():
 			var key := "%d|%d" % [n, i]
@@ -433,7 +434,7 @@ func _draw_witches() -> void:
 
 			_witch_listening[key] = listening
 			var _moved: float = view.call(&"place", level.position + (pose["at"] as Vector3), float(pose["facing"]), float(pose["head"]), delta, walking)
-			var sees := player.caught_left <= 0.0 and game.exposure(player, level, i, seconds) > 0.0
+			var sees := i < rates.size() and rates[i] > 0.0
 			view.call(&"set_seeing", sees, delta)
 			seen = seen or sees
 
