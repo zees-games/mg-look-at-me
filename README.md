@@ -6,6 +6,14 @@ A 3D multiplayer game for [Godot 4](https://godotengine.org/), built on [GameSpi
 
 Look At Me is one of [Zee's Games](https://zeesgames.com), open source multiplayer games built on the GameSpice platform and run on live servers. Claude Code built it, and the project is MIT. Bug reports are welcome on the issue tracker.
 
+## Screenshots
+
+| A witch catches you | Third person in the house |
+| --- | --- |
+| ![The screen turns red as a witch stands in front of you](docs/shots/caught.jpg) | ![A player seen from behind in a dark parlour](docs/shots/third.jpg) |
+| "SHE SEES YOU": the warning while you are being looked at | Picking a house (`M`) |
+| ![The SHE SEES YOU warning over a red-tinted room](docs/shots/witch.jpg) | ![The house picker listing each house with a thumbnail and level count](docs/shots/mapmenu.jpg) |
+
 ## Download / Getting started
 
 Download the bundle from the [Releases page](https://github.com/zees-games/mg-look-at-me/releases). It needs nothing but Godot: every addon is already inside, copied at a pinned commit. Bundles are attached from the next release on; until the Releases page lists a `-bundle.zip`, use the developer path below.
