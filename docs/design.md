@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to README</a></p>
+
 # Design
 
 Why mg-look-at-me is built the way it is. [`../CLAUDE.md`](../CLAUDE.md) is the short version; the horror pass (the witch, the sound, the light, the signs) is [horror.md](horror.md).

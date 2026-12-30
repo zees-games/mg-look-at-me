@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to README</a></p>
+
 # Levels
 
 How a level is grown, what is in it, and what the house does to you on the way. `tools/build_levels.py` writes every level of every house; `game/lm_level.gd` builds one; `game/lm_game.gd` plays it. Christian's ask that shaped it: "The maps definitely need to be bigger and longer with more to do though."

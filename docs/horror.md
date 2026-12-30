@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to README</a></p>
+
 # The horror
 
 What makes the house frightening, and the rules each piece keeps. Christian's first play test (2026-10-11): "the witches should be really scary too and the atmosphere should be legitimately creepy and scary. Ambient sounds that are creepy and just eerie." The video showed no witch in 36 s, near silence, names hanging in mid-air and a clipped objective line.

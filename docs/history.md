@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to README</a></p>
+
 # History
 
 Bug stories worth keeping. Each one's rule is in `CLAUDE.md` or a topic doc.

@@ -200,6 +200,16 @@ These games all run on the same GameSpice addons, so they are the best place to 
 
 Every game, its maps and its servers: [zeesgames.com](https://zeesgames.com).
 
+## Documentation
+
+- [`docs/converted-houses.md`](docs/converted-houses.md): The owner's rule (2026-11-08): every house is a converted Steam Workshop map, heavily altered (layout, rooms and props changed), with our own or...
+- [`docs/design.md`](docs/design.md): Why mg-look-at-me is built the way it is.
+- [`docs/history.md`](docs/history.md): Bug stories worth keeping.
+- [`docs/horror.md`](docs/horror.md): What makes the house frightening, and the rules each piece keeps.
+- [`docs/levels.md`](docs/levels.md): How a level is grown, what is in it, and what the house does to you on the way.
+- [`docs/map-bases.md`](docs/map-bases.md): Christian's rule: every map starts from a community workshop map as its base, and nothing starts from a blank sheet.
+- [`docs/soak.md`](docs/soak.md): ./game.sh soak [house] [minutes] runs tools/soak.tscn: two stand-ins (game/lm_bot.gd) play the real LmGame on one house (a map here is a house id:...
+
 ## Status
 
 - This game is still a big work in progress and in development. A lot of it works, but it is not ready for general release or use yet.

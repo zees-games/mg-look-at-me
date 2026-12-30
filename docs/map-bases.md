@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to README</a></p>
+
 # Map bases
 
 Christian's rule: every map starts from a community workshop map as its base, and nothing starts from a blank sheet. We do not copy a base exactly; we take its floor plan, loops, hiding places and set pieces and rebuild them in the game's own room-grid format (`tools/build_levels.py`, `game/lm_level.gd`) with art that is Kenney, CC0 or MIT. Researched 2026-10-20.

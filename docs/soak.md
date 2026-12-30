@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to README</a></p>
+
 # Bot soak
 
 `./game.sh soak [house] [minutes]` runs `tools/soak.tscn`: two stand-ins (`game/lm_bot.gd`) play the real `LmGame` on one house (a map here is a house id: `house`, `asylum`, `ashpit`, or a linked one such as `lam_forgotten_wing`) through gs-bot's `GSBotSoak`, with gs-spawn's `GSSpawnWatch` for stuck and fell-out verdicts, ticked externally at 60 Hz. The report is `.godot/test-logs/soak-<house>.json` plus one `SOAK {...}` line (with `levels_done`, `deepest`, `interactions`, `gave_up`, `idle_sec`), and the exit code is 1 on failure or when nothing was taken, used or opened. `--trace` prints each stand-in once a second.
