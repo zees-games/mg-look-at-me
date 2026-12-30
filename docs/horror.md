@@ -51,5 +51,5 @@ Dark, but never so dark a player cannot step through a room: ambient 0.05, fog 0
 
 - **A room's name is a plaque over each door into it**, on the wall of the room you are in, small, gone beyond 11 m. It used to be a billboard in the middle of the room. The plaque sits a whole `WALL` in front of the room's edge: each room builds its own wall inside its edge, and a plaque half a wall out was inside the plaster.
 - **Only a locked door says what it is** ("Red door", "The way out"), small, gone within 1.2 m and beyond 9 m.
-- **An opened door swings open for whoever opened it** (`LmClient._swing_doors`): it is open for them only, and until this pass it still stood there shut while they walked through it.
+- **An opened door swings open for whoever opened it** (`LmClient._draw_house`): it is open for them only, and until this pass it still stood there shut while they walked through it.
 - **The step, what you hold, the key line and the message wrap inside the window**; the meter sits above a key line that may take two lines. `headless_run` lays the HUD out at 1280x720, 800x600 and 640x360 with a long step and checks every piece is inside (`LmClient.hud_fits`).

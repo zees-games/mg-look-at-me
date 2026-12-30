@@ -19,6 +19,7 @@ var _t := 0.0
 var mouth := 0.0
 var _mouth_now := 0.0
 var _rng := RandomNumberGenerator.new()
+var _native: RefCounted = GSNativeHooks.make(&"GSSimWitchFigure", "the clown does not look at you")
 
 
 func build() -> bool:
@@ -85,28 +86,5 @@ func _grade(mesh: MeshInstance3D) -> void:
 
 ## Faces [param target] (world), eyes tracking it with a small jitter, jaw as [member mouth] says.
 func watch(target: Vector3, delta: float) -> void:
-	_t += delta
-	var to := target - global_position
-	rotation.y = atan2(to.x, to.z) + sin(_t * 0.7) * 0.06
-	rotation.z = sin(_t * 1.3) * 0.05
-	_jitter_left -= delta
-
-	if _jitter_left <= 0.0:
-		_jitter = Vector2(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * 0.07
-		_jitter_left = _rng.randf_range(0.15, 0.6)
-
-	for i in _eyes.size():
-		var eye := _eyes[i]
-		var local: Vector3 = (eye.get_parent() as Node3D).to_local(target)
-		var dir: Vector3 = (local - eye.position).normalized()
-		var look := Basis.looking_at(-dir, Vector3.UP).rotated(Vector3.RIGHT, _jitter.y).rotated(Vector3.UP, _jitter.x)
-		eye.basis = look.orthonormalized() * Basis.from_scale(_eye_rest[i].get_scale())
-
-	_mouth_now = move_toward(_mouth_now, mouth, delta * 6.0)
-	var ajar := 0.06 + 0.04 * sin(_t * 2.1)
-
-	if _skeleton != null and _jaw >= 0:
-		var angle := deg_to_rad(35.0) * (_mouth_now if mouth > 0.0 or _mouth_now > 0.0 else 0.0) + ajar * (1.0 - _mouth_now)
-		# The bone's rest is turned (it lies along the head's X); swing about the model's X on top of it.
-		var rest := _skeleton.get_bone_rest(_jaw).basis.get_rotation_quaternion()
-		_skeleton.set_bone_pose_rotation(_jaw, Quaternion(Vector3.RIGHT, -angle) * rest)
+	if _native != null:
+		_native.call(&"watch", self, target, delta)  # perf-lint: allow dynamic_call the library is optional

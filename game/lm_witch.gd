@@ -35,16 +35,13 @@ const EYE_OUT := 0.005
 ## The clips that loop (glTF clips import once-through).
 const LOOPING: Array[StringName] = [&"idle", &"walk", &"run", &"run_arms", &"attack_idle"]
 
-## The fan's alpha: barely there while she walks, hard red while she sees you.
+## The fan's alpha, her eyes and the lamp in her face at rest; what they rise to while she sees you is gs-sim's.
 const FAN_IDLE := 0.07
-const FAN_SEEING := 0.26
 
-## Her eyes and the lamp in her face, at rest and seeing you: embers in the hood, not floodlights (brighter
+## Her eyes and the lamp in her face, at rest: embers in the hood, not floodlights (brighter
 ## blew the face out to red).
 const EYES_IDLE := 1.6
-const EYES_SEEING := 2.2
 const GLOW_IDLE := 0.02
-const GLOW_SEEING := 0.04     # brighter smeared red over her cheeks
 
 ## The body's clip playing now, for the suite and describe().
 var clip: StringName = &"":
@@ -71,6 +68,8 @@ var _body: MeshInstance3D = null
 var _skeleton: Skeleton3D = null
 var _anim: AnimationPlayer = null
 var _clip: StringName = &""
+## Where she stands, her clip, her head and her lights each frame, in gs-sim. The draw loop asks it itself.
+var _native: RefCounted = GSNativeHooks.make(&"GSSimWitchFigure", "the witch is drawn standing still")
 var _lunge_left := 0.0
 
 
@@ -288,73 +287,26 @@ func _fan(sight: float, cone: float) -> MeshInstance3D:
 
 ## How far she is into listening, 0 to 1 (see [method set_listening]).
 var listening := 0.0
-const LISTEN_TILT := 0.45
 
 
 ## Where the clock puts her this frame: at [param at], walking toward [param facing] (radians) at [param speed] m/s, head and sight turned [param head] further. Returns the metres she moved.
 ## The speed is her loop's, not measured: between two ticks a measured speed read zero and she flickered between walk and idle. A negative [param speed] measures it (the caught player's witch, placed by the camera).
 func place(at: Vector3, facing: float, head: float, delta: float, speed: float = -1.0) -> float:
-	var moved := 0.0 if _last_at == Vector3.INF else Vector2(at.x - _last_at.x, at.z - _last_at.z).length()
-	_last_at = at
-	global_position = at
-	rotation = Vector3(0.0, facing, 0.0)
-	if speed < 0.0:
-		speed = moved / delta if delta > 0.0 else 0.0
-	# A loop that jumps (a house change, a long hitch) is not a stride.
-	if moved < 1.0:
-		stride += speed * delta
-
-	if _anim != null:
-		# A shamble when she walks; seeing you, her arms come up and reach.
-		if _lunge_left > 0.0:
-			_lunge_left -= delta
-			_play(&"attack", 1.0)
-		elif speed < 0.2:
-			_play(&"idle", 1.0)
-		elif seeing > 0.5:
-			# Arms up and reaching, legs shambling: she lurches at you.
-			_play(&"attack_idle", clampf(speed / 1.3, 0.6, 1.8))
-		else:
-			_play(&"walk", clampf(speed / 1.3, 0.6, 1.8))
-		_anim.advance(delta)
-		_turn_head(head)
-
-	if fan != null:
-		fan.rotation = Vector3(0.0, head, 0.0)
-
-	return moved
+	return _native.call(&"place", self, at, facing, head, delta, speed) if _native != null else 0.0  # perf-lint: allow dynamic_call the library is optional
 
 
-## Her head turned [param angle] radians from where she walks, over the clip's pose. Right after
-## the clip is advanced, every frame: written on a pose the clip had not just written, the turn
-## would add up frame on frame.
-func _turn_head(angle: float) -> void:
-	if _skeleton == null or _head_bone < 0:
-		return
-
-	var pose := _skeleton.get_bone_pose_rotation(_head_bone)
-	# The listening tilt: the head cocked to one side, as a person's is toward a sound.
-	var cock := Quaternion(Vector3.BACK, listening * LISTEN_TILT)
-	_skeleton.set_bone_pose_rotation(_head_bone, pose * Quaternion(Vector3.UP, angle) * cock)
+## Whether she stands listening: eased, so the head cocks over a moment and comes back slowly.
+# native-twin: GSSimWitchFigure.set_listening
+func set_listening(on: bool, delta: float) -> void:
+	if _native != null:
+		_native.set_listening(self, on, delta)
 
 
 ## Whether she sees the local player now. Eased, so the flare comes up fast and dies slowly.
-## Whether she stands listening: eased, so the head cocks over a moment and comes back slowly.
-func set_listening(on: bool, delta: float) -> void:
-	listening = move_toward(listening, 1.0 if on else 0.0, delta * (2.5 if on else 1.0))
-
-
+# native-twin: GSSimWitchFigure.set_seeing
 func set_seeing(on: bool, delta: float) -> void:
-	seeing = move_toward(seeing, 1.0 if on else 0.0, delta * (6.0 if on else 1.2))
-
-	if _fan_material != null:
-		_fan_material.albedo_color.a = lerpf(FAN_IDLE, FAN_SEEING, seeing)
-
-	if _eyes_material != null:
-		_eyes_material.emission_energy_multiplier = lerpf(EYES_IDLE, EYES_SEEING, seeing)
-
-	if _glow != null:
-		_glow.light_energy = lerpf(GLOW_IDLE, GLOW_SEEING, seeing)
+	if _native != null:
+		_native.set_seeing(self, on, delta)
 
 
 ## The lunge of a catch: she gathers, then strikes and grabs, the whole clip once through.

@@ -3,7 +3,6 @@
 game/lm_audio.gd::_scare_sounds::unported_gdscript	51
 game/lm_audio.gd::step::unported_gdscript	3
 game/lm_client_frame.gd::_process::unported_gdscript	54
-game/lm_game.gd::_move_players::unported_gdscript	19
 game/lm_game.gd::asked_start_map::unported_gdscript	2
 game/lm_game.gd::join::unported_gdscript	18
 game/lm_game.gd::leave::unported_gdscript	10

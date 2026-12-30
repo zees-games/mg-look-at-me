@@ -3,8 +3,11 @@ extends GSNetBehaviour
 ## One player on the wire: movement (gs-player-controller's own sync, predicted by the owner), plus what everybody needs
 ## to draw them and what only they need to play. The server simulates for real; the owner predicts with the same controller.
 
-const LmNetCommand := preload("lm_net_command.gd")
 const LmPlayer := preload("../lm_player.gd")
+const LmSeatWire := preload("lm_seat_wire.gd")
+
+## Hooks whose work moved into gs-sim: declaring one no longer changes anything, so it is said once.
+const MOVED: Array[StringName] = [&"_adopt", &"_forget_the_path"]
 
 var player: LmPlayer = null
 var bridge: Node = null
@@ -32,8 +35,19 @@ var net_warp: int = 0
 var last_move: GSFpsCommand = GSFpsCommand.new()
 var _seen_warp: int = -1
 
+## The tick of the last snapshot adopted.
+var last_state_tick: int = -1
+
+
+## Both halves of a tick, a peer's command and the step, in gs-sim. The server and the predictor call it directly; the two
+## methods below are for a script that calls or extends them.
+var _work: RefCounted = LmSeatWire.player_work
+
 
 func _register_net_vars() -> void:
+	use_net_work(_work, "lm_player_net.gd")
+	GSNativeHooks.moved(self, GSNativeHooks.stock(self, "lm_player_net.gd"), MOVED, "player snapshots", "pull, _net_state_applied or _net_interpolated")
+
 	for spec in GSFpsNetSync.state_specs():
 		var declaration := replicate(spec["property"], GSNetVar.Type[spec["type"]])
 
@@ -59,78 +73,32 @@ func _register_net_vars() -> void:
 
 
 func _net_apply_input(input: GSNetInput, _tick: int) -> void:
-	var command := input as LmNetCommand
-
-	if command != null:
-		last_move = command.move
+	if _work != null:
+		_work.apply_input(self, input)
 
 
 func _net_simulate(tick: int, delta: float) -> void:
-	if player == null:
-		return
-
-	if identity != null and identity.is_authoritative:
-		if bridge != null:
-			bridge.ensure_game_ticked(tick)
-	else:
-		# The prediction: the same controller, the same command, the same doors excluded.
-		player.controller.apply_command(last_move.duplicate_command())
-		player.carry_lift(tick)
-		player.controller.simulate_tick(tick, delta)
-
-	pull()
+	if _work != null:
+		_work.simulate(self, tick, delta)
 
 
+## What the simulation left this player as, onto the wire's columns, all in gs-sim. Ping, warps and whatever else only the server
+## decides stay as the snapshot said on a predicting client: its own copy differs (a predicted pad, a replay), and copying it
+## made the prediction disagree with every snapshot, a replay storm.
 func pull() -> void:
-	if player == null:
-		return
-
-	GSFpsNetSync.pull(player.controller.state, self)
-	net_level = clampi(player.level, 0, 127)
-	net_flashlight = player.flashlight
-	net_won = player.won
-	net_meter = clampf(player.meter, 0.0, 1.0)
-	net_caught = player.caught_left > 0.0
-	# Only the server's counts: the client's own warps and ping_ms differ from the snapshot (a predicted pad, replays), so copying them made the prediction disagree with every snapshot (a replay storm).
-	if identity == null or identity.is_authoritative:
-		net_warp = player.warps & 0xF
+	if player != null:
+		LmSeatWire.pull(self)
 
 
-func _net_state_applied(_tick: int) -> void:
-	if player == null:
-		return
-
-	# A teleport (a catch, a level, /r) is a jump the interpolator must not draw as a slide.
-	if identity != null and not identity.is_authoritative and not identity.is_predicted():
-		if _seen_warp >= 0 and net_warp != _seen_warp and bridge != null:
-			var manager: Variant = bridge.get(&"net")
-
-			if manager is GSNetManager and (manager as GSNetManager).interpolator != null:
-				(manager as GSNetManager).interpolator.forget(identity.net_id)
-
-	_seen_warp = net_warp
-	GSFpsNetSync.push(self, player.controller.state)
-	_adopt()
-
-	# Not the node on a predicted entity: the predictor reads the node as what is shown.
-	if identity == null or not identity.is_predicted():
-		player.global_position = player.controller.state.position
+## The server's answer, adopted wholesale. On the owner it is the rewind half of reconciliation and the predictor replays
+## every unacknowledged command on top. A predicted entity's node is not moved: the predictor reads the node as what the
+## client is showing. A teleport is a warp the interpolator must forget.
+func _net_state_applied(tick: int) -> void:
+	if player != null:
+		LmSeatWire.applied(self, tick)
 
 
+## Every frame on a remote player. Without this the interpolator's work sits in a property nothing reads.
 func _net_interpolated(_tick: int) -> void:
-	if player == null:
-		return
-
-	GSFpsNetSync.push(self, player.controller.state)
-	player.global_position = player.controller.state.position
-
-
-func _adopt() -> void:
-	if player == null or identity == null or identity.is_authoritative:
-		return
-
-	player.level = net_level
-	player.flashlight = net_flashlight
-	player.won = net_won
-	player.meter = net_meter
-	player.caught_left = 1.0 if net_caught else 0.0
+	if player != null:
+		LmSeatWire.interpolated(self)

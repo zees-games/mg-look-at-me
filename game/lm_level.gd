@@ -709,13 +709,15 @@ static func _bounds_of(node: Node3D) -> AABB:
 	return out if not first else AABB(Vector3(-0.2, 0, -0.2), Vector3(0.4, 0.4, 0.4))
 
 
+## gs-sim's lamps, for the two below; the client's frame moves them in its own call.
+var _lights: RefCounted = GSNativeHooks.make(&"GSSimWitchDraw", "the lamps burn steadily")
+
+
 ## Puts a room's lamps at [param fraction] of their brightness: 0 is out, bulbs and all. A
 ## client's, for the lights-fail event; a server has no lamps.
 func set_room_light(room_id: String, fraction: float) -> void:
-	for lamp: Dictionary in lamps.get(room_id, []):
-		lamp["fraction"] = fraction
-		(lamp["light"] as OmniLight3D).light_energy = float(lamp["energy"]) * fraction
-		(lamp["bulb"] as Node3D).visible = fraction > 0.25
+	if _lights != null:
+		_lights.call(&"set_room_light", self, room_id, fraction)  # perf-lint: allow dynamic_call the library is optional
 
 
 ## How much a room's lamps flicker, 0..1: the room's own `flicker` if it has one, else a dim bulb
@@ -730,13 +732,8 @@ static func lamp_flicker_amount(room_doc: Dictionary) -> float:
 ## Sets every flickering room's lamps for [param time] seconds in, under whatever the room's lights
 ## are doing otherwise (a lights-fail event's fraction). Without [param allow_flashes] only the slow drift stays.
 func flicker_lamps(time: float, allow_flashes: bool) -> void:
-	for room_id: String in lamp_flicker:
-		var amount: float = lamp_flicker[room_id]
-		for lamp: Dictionary in lamps.get(room_id, []):
-			var lit := float(lamp["fraction"])
-			if lit > 0.0:
-				(lamp["light"] as OmniLight3D).light_energy = float(lamp["energy"]) * lit * \
-					GSLampFlicker.scale(int(lamp["seed"]), time, amount, allow_flashes)
+	if _lights != null:
+		_lights.call(&"flicker", self, time, allow_flashes)  # perf-lint: allow dynamic_call the library is optional
 
 
 func describe() -> Dictionary:

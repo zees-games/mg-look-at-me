@@ -54,10 +54,24 @@ var _probe: GSCameraProbe = null
 var _fade: GSCameraFade = null
 var _focus: Marker3D = null
 
+## The per-frame input and camera loops, in gs-sim's `GSSimClientFrame`.
+var _client_frame: Object = _make_client_frame()
+
+
+static var _who: RefCounted = GSNativeHooks.make(&"GSSimSides", "the camera fades no other player's body")
+
+
+static func _make_client_frame() -> Object:
+	var frame := GSNativeHooks.make(&"GSSimClientFrame", "the client sends no input and its camera does not move")
+	if frame != null:
+		frame.call(&"setup", [GSFpsCommand, GSSpectatorFreeCam, GSCameraProbe])  # perf-lint: allow dynamic_call the library is optional
+	return frame
+
+
 var _env: Environment = null
 var _witch_views: Dictionary = {}
 
-## The events this client has shown, for the level it showed them on ([method _show_events]).
+## The events this client has shown, for the level it showed them on ([method _draw_house]).
 var _events_shown: Dictionary = {}
 var _events_level := -1
 ## Room id -> seconds into its lamps' dying flicker.
@@ -109,10 +123,12 @@ var _flash_rect: ColorRect = null
 ## The catch already shown, so a catch is flashed once and not every frame it lasts.
 var _was_caught := false
 var _dread_level := 0.0
+## The house, the scare and the fog of a frame, and everybody in it, drawn by gs-sim over this node's fields.
+var _house: RefCounted = GSNativeHooks.make(&"GSSimWitchDraw", "no witch, door or event is drawn")
+var _people: RefCounted = GSNativeHooks.make(&"GSSimWitchPeople", "nobody is drawn")
 var _flicker_left := 0.0
 var _flicker_rng := RandomNumberGenerator.new()
 const FOG_CALM := 0.05
-const FOG_AFRAID := 0.085
 const FLASH_ENERGY := 3.2
 ## Witch views (by key) that are standing listening this frame: their hum stops, which is the tell.
 var _witch_listening: Dictionary = {}
@@ -172,36 +188,6 @@ void fragment() {
 var mouse_capture_override: Variant = null
 
 
-## Metres between a witch's footfalls: a long, slow stride.
-const WITCH_STRIDE := 1.35
-
-
-## And the player's, walking; crouched it is shorter and quieter.
-const STRIDE := 2.0
-
-
-const STRIDE_CROUCHED := 1.4
-
-
-## How far an opened door stands open, in radians, and how fast it swings there.
-const DOOR_OPEN := 1.75
-
-
-const DOOR_SWING := 2.5
-
-
-## How the lamps of a dying room go: on and off over 1.25 s, then out, in step with the
-## stutter in `lights_out.ogg` (tools/make_sounds.py).
-const DYING := [[0.0, 0.18], [0.26, 0.34], [0.45, 0.72], [0.8, 0.86], [0.98, 1.25]]
-
-
-const DYING_SECONDS := 1.25
-
-
-## Metres from her a glimpse ends early: she is something seen down a corridor, never met.
-const GLIMPSE_NEAR := 6.0
-
-
 ## True while the load gate covers the screen or settles the body: no input, no round clock,
 ## no catches. False without a gate (a suite that adopts without this node's `_ready`).
 func _covered() -> bool:
@@ -226,49 +212,13 @@ func rest_sanity() -> void:
 		_flash_rect.color = Color(0, 0, 0, 0)
 
 
-## The level document's optional `mood` (fog, fog_afraid, fog_colour, ambient, ambient_colour): a level that is
-## outdoors at night wants more fog than a house; without one the game's own values stand.
-func _level_mood() -> Dictionary:
-	if game == null or player == null or not game.levels.has(player.level):
-		return {}
-	var level: LmLevel = game.levels[player.level]
-	# A level's `mood` may also be the ambient mood NAME (a String, "indoor_hall"): only a table sets fog.
-	var mood: Variant = level.doc.get("mood", {})
-	return mood if mood is Dictionary else {}
-
-
 ## The house closes in as the meter rises: the fog thickens and goes faintly red, and the
 ## flashlight stutters. Cheap, and all of it the client's own. The stutter is a flash, so
 ## "allow flashes" off keeps the beam steady.
 func _dread(delta: float, caught: bool) -> void:
-	var fear := 0.0 if caught else clampf(player.meter, 0.0, 1.0)
-	_dread_level = move_toward(_dread_level, fear, delta * 0.5)
-
-	if _env != null:
-		var mood := _level_mood()
-		var calm := float(mood.get("fog", FOG_CALM))
-		var base: Color = Color.from_string(str(mood.get("fog_colour", "")), Color(0.015, 0.015, 0.025))
-		_env.fog_density = lerpf(calm, float(mood.get("fog_afraid", FOG_AFRAID)), _dread_level)
-		_env.fog_light_color = base.lerp(Color(0.07, 0.008, 0.008), _dread_level)
-		if mood.has("ambient"):
-			_env.ambient_light_energy = float(mood["ambient"])
-			_env.ambient_light_color = Color.from_string(str(mood.get("ambient_colour", "")), Color(0.45, 0.5, 0.68))
-
-	if flashlight == null:
-		return
-
-	_flicker_left -= delta
-
-	if _flicker_left > 0.0:
-		fl.energy_scale = 0.12
-		return
-
-	fl.energy_scale = 1.0
-	var allowed: bool = settings == null or settings.settings.get_bool(&"allow_flashes", true)
-
-	# From a third of the meter up, a dip now and then, more often as it fills.
-	if allowed and _dread_level > 0.3 and _flicker_rng.randf() < delta * lerpf(0.1, 1.2, _dread_level):
-		_flicker_left = _flicker_rng.randf_range(0.05, 0.16)
+	if _house != null:
+		var flashes := settings == null or settings.settings.get_bool(&"allow_flashes", true)
+		_house.dread(self, player, game.level_of(player), caught, flashes, delta)
 
 
 ## Sound and effects, once a frame, after the camera is placed.
@@ -352,240 +302,41 @@ func _hold_names(level: LmLevel) -> PackedStringArray:
 ## [GSCameraProbe] (set 3.2 m back it sat inside walls). The server's `mp_forceview` applies here
 ## every frame.
 func _place_camera() -> void:
-	third_person = game.view_rules.resolve(third_person)
-	var eye := player.drawn_eye_position()
-	var basis := Basis.from_euler(Vector3(deg_to_rad(player.controller.state.pitch), deg_to_rad(player.controller.state.yaw), 0.0))
+	if _client_frame != null:
+		_client_frame.call(&"look_at_me_camera", self, LmGame.LAYER_WORLD)  # perf-lint: allow dynamic_call the library is optional
 
-	if _fade == null:
-		_fade = GSCameraFade.new()
-		_fade.name = "Fade"
-		_fade.bodies_fn = _other_players
-		camera.add_child(_fade)
 
-	if third_person:
-		if _probe == null:
-			_probe = GSCameraProbe.new(camera.get_world_3d(), LmGame.LAYER_WORLD)
-		var back := basis.z * 3.2 + Vector3(0, 0.6, 0)
-		camera.global_transform = Transform3D(basis, _probe.resolve(eye, eye + back, get_process_delta_time()))
-		if _focus == null or _focus.get_parent() != player:
-			_focus = Marker3D.new()
-			_focus.name = "CameraFocus"
-			_focus.position = Vector3(0.0, 1.5, 0.0)
-			player.add_child(_focus)
-		_fade.focus = _focus
-	else:
-		if _probe != null:
-			_probe.reset()
-		camera.global_transform = Transform3D(basis, eye)
-		_fade.focus = null
+## The camera fade, the first time the camera is placed.
+func _make_fade() -> GSCameraFade:
+	_fade = GSCameraFade.new()
+	_fade.name = "Fade"
+	_fade.bodies_fn = _other_players
+	camera.add_child(_fade)
+	return _fade
 
 
 ## Everybody else in the house, for the camera fade: hidden at the lens, faded between the
 ## third-person camera and you.
 func _other_players() -> Array:
-	var out: Array = []
-	for key in game.players:
-		var other: Node3D = game.players[key]
-		if other != player and is_instance_valid(other):
-			out.append(other)
-	return out
+	return _who.others(game.players, player) if _who != null else []
 
 
-## Each witch where the clock puts her, her sight on the floor, her footfalls and hum, and the
-## stinger when one starts seeing you. Whether she sees you is [method LmGame.exposure], asked for
-## the local player alone: the witches are posed from the clock on both ends.
-func _draw_witches() -> void:
-	var seconds := game.seconds_now()
-	# Drawn between ticks, as the player is: posed only at the tick, she stepped at the tick
-	# rate on any faster display. Whether she sees you is still asked at the tick's time.
-	var drawn_seconds := seconds + Engine.get_physics_interpolation_fraction() / float(maxi(game.tick_rate, 1))
-	var delta := get_process_delta_time()
-	var seen := false
-	var level := game.level_of(player)
-
-	if level != null:
-		var n := player.level
-
-		for i in level.witches.size():
-			var key := "%d|%d" % [n, i]
-			var view: Node3D = _witch_views.get(key, null)
-
-			if view == null:
-				view = LmWitch.new()
-				# In the tree first: her hat and eyes are placed from where her head is.
-				add_child(view)
-				view.call(&"build", float(level.witches[i]["sight"]) * game.config.witch_sight_scale, float(level.witches[i]["cone"]) * game.config.witch_cone_scale)
-				_witch_views[key] = view
-
-			var pose := game.witch_pose_for(player, level, i, drawn_seconds)
-			var walking := float(level.witches[i]["speed"]) * game.config.witch_speed_scale
-			var listening := bool(pose.get("listening", false))
-
-			if bool(pose.get("running", false)):
-				walking *= game.config.witch_chase_speed
-			elif bool(pose.get("still", false)):
-				walking = 0.0
-
-			view.call(&"set_listening", listening, delta)
-
-			if listening and not bool(_witch_listening.get(key, false)) and audio != null:
-				var _cued := audio.listen_cue(view.global_position + Vector3(0, 1.9, 0))
-
-			_witch_listening[key] = listening
-			var _moved: float = view.call(&"place", level.position + (pose["at"] as Vector3), float(pose["facing"]), float(pose["head"]), delta, walking)
-			var sees := player.caught_left <= 0.0 and game.exposure(player, level, i, seconds) > 0.0
-			view.call(&"set_seeing", sees, delta)
-			seen = seen or sees
-
-			if float(view.get(&"stride")) >= WITCH_STRIDE:
-				view.set(&"stride", fmod(float(view.get(&"stride")), WITCH_STRIDE))
-				if audio != null:
-					var _stepped := audio.witch_step(view.global_position)
-
-	# The first moment of being seen is the one to hear: a stab, once, then the heartbeat.
-	if seen and not _was_seen and player.meter < 0.5 and audio != null:
-		var _stung := audio.stinger()
-
-	_was_seen = seen
-	var heard := {}
-
-	for key: String in _witch_views.keys():
-		var n := int(key.split("|")[0])
-		var view := _witch_views[key] as Node3D
-		view.visible = n == player.level
-
-		# Breathing stops: a witch listening makes no sound of her own, and the hush is the tell.
-		if view.visible and audio != null and not bool(_witch_listening.get(key, false)):
-			# Her hum is hung where she is, at her head.
-			audio.witch(key, view.global_position + Vector3(0, 1.9, 0))
-			heard[key] = true
-
-	# The drones of a level left behind stop: a hidden node's player kept humming, from where
-	# the witch last stood, on a level nobody here was on any more.
-	if audio != null:
-		audio.keep_witches(heard)
+## The house for one frame, in gs-sim: the doors a witch has open, as the server's, then each witch where the clock
+## puts her, her footfalls and hum, the stinger when one starts seeing you, the events and the lamps.
+# native-twin: GSSimLookAtMeTick.frame
+func _draw_house(delta: float) -> void:
+	if game._ticker != null:
+		game._ticker.frame(self, delta)
 
 
-## Doors the local player has opened swing open on their hinge, for them: a door is open per player
-## (Decision 1). Only the drawing turns; the body stays for everybody else.
-func _swing_doors(delta: float) -> void:
-	var level := game.level_of(player)
-	if level == null:
-		return
-	# The predicting controller passes the doors a witch has open, as the server's does.
-	game._apply_doors(player)
-	# A door a witch is opening swings open for everybody, the clock's doing like her walk.
-	var witch_open: Dictionary = {}
-	var seconds := game.seconds_now()
-
-	for i in level.witches.size():
-		var pose := level.witch_pose(i, seconds, game.config.witch_speed_scale, game.config.witch_head_sweep, game.config.witch_door_seconds)
-
-		if str(pose["door"]) != "":
-			witch_open[str(pose["door"])] = maxf(float(witch_open.get(str(pose["door"]), 0.0)), float(pose["open"]))
-
-	for door_id: String in level.doors:
-		var door: Dictionary = level.doors[door_id]
-		var body := door.get("body") as Node3D
-		if body == null:
-			continue
-		var want := DOOR_OPEN if player.opened.has(door_id) else DOOR_OPEN * float(witch_open.get(door_id, 0.0))
-
-		if want > 0.0 and not player.opened.has(door_id) and float(body.get_meta(&"swing", 0.0)) <= 0.0 and audio != null:
-			var _creaked := audio.door(level.position + (door["centre"] as Vector3))
-
-		var now := float(body.get_meta(&"swing", 0.0))
-		if is_equal_approx(now, want):
-			continue
-		now = move_toward(now, want, delta * DOOR_SWING) if delta > 0.0 else want
-		body.set_meta(&"swing", now)
-		var normal: Vector3 = door["normal"]
-		# The hinge is one edge of the door; it swings into the room it opens into.
-		var width := float(door.get("width", LmLevel.DOOR_WIDTH))
-		var hinge := Vector3(-width * 0.5, 0, 0) if absf(normal.z) > 0.5 else Vector3(0, 0, -width * 0.5)
-		# A teleport door's far side is a wall: it swings back into the room it is opened from.
-		var way := (1.0 if normal.z + normal.x > 0.0 else -1.0) * (-1.0 if door.has("far") else 1.0)
-		var turn := Basis(Vector3.UP, now * way)
-		for child in body.get_children():
-			if child is VisualInstance3D:
-				var rest: Transform3D = child.get_meta(&"rest", (child as Node3D).transform)
-				child.set_meta(&"rest", rest)
-				(child as Node3D).transform = Transform3D(turn, hinge - turn * hinge) * rest
-
-
-## The level's events as they happen to the local player ([member LmPlayer.fired]): lamps flicker
-## and die, a door slams, a witch looks back and is gone. A new level or a catch lights every lamp again.
-func _show_events(delta: float) -> void:
-	var level := game.level_of(player)
-
-	if level == null:
-		return
-
-	if _events_level != player.level or player.fired.size() < _events_shown.size():
-		for room_id: String in level.lamps:
-			level.set_room_light(room_id, 1.0)
-		if _events_level != player.level and _events_level != -1 and game.levels.has(_events_level):
-			var before: LmLevel = game.levels[_events_level]
-			for room_id: String in before.lamps:
-				before.set_room_light(room_id, 1.0)
-		_events_shown.clear()
-		_dying.clear()
-		_glimpse_left = 0.0
-		_events_level = player.level
-
-	# Heard from where the camera is now: the listener is otherwise moved after this, and a
-	# sound placed from where it was last frame (before a warp) is refused as out of earshot.
-	if audio != null:
-		audio.listen_from(camera.global_position)
-
-	for event_id: String in player.fired:
-		if _events_shown.has(event_id):
-			continue
-		_events_shown[event_id] = true
-		var event: Dictionary = level.events.get(event_id, {})
-		match str(event.get("do", "")):
-			"lights":
-				for room_id in event.get("rooms", []):
-					_dying[str(room_id)] = 0.0
-					if audio != null and level.rooms.has(str(room_id)):
-						var _buzzed := audio.lights_out(level.position + level.room_centre(str(room_id)) + Vector3(0, 2.6, 0))
-			"slam":
-				var door: Dictionary = level.doors.get(str(event.get("door", "")), {})
-				if audio != null and not door.is_empty():
-					var _slammed := audio.slam(level.position + (door["centre"] as Vector3) + Vector3(0, 1.2, 0))
-			"glimpse":
-				_glimpse_at(level, event)
-
-	for room_id: String in _dying.keys():
-		var t: float = _dying[room_id] + delta
-		_dying[room_id] = t
-		var on := false
-		for span: Array in DYING:
-			on = on or (t >= float(span[0]) and t < float(span[1]))
-		level.set_room_light(room_id, 1.0 if on and t < DYING_SECONDS else 0.0)
-		if t >= DYING_SECONDS:
-			_dying.erase(room_id)
-
-	# Lights that died before this client saw them (a reconnect) are simply out.
-	for event_id: String in player.fired:
-		var event: Dictionary = level.events.get(event_id, {})
-		if str(event.get("do", "")) == "lights":
-			for room_id in event.get("rooms", []):
-				if not _dying.has(str(room_id)):
-					level.set_room_light(str(room_id), 0.0)
-
-	_lamp_time += delta
-	level.flicker_lamps(_lamp_time, settings == null or settings.settings.get_bool(&"allow_flashes", true))
-
-	if _glimpse != null:
-		_glimpse_left -= delta
-		var near := (_glimpse.get_meta(&"at", Vector3.INF) as Vector3).distance_to(player.global_position) < GLIMPSE_NEAR
-		_glimpse.visible = _glimpse_left > 0.0 and not near
-		if near:
-			_glimpse_left = 0.0
-		if _glimpse.visible:
-			# Standing, breathing, looking back down the corridor at you.
-			var _moved: float = _glimpse.call(&"place", _glimpse.get_meta(&"at"), float(_glimpse.get_meta(&"facing")), 0.0, delta, 0.0)
+## Witch [param index] of [param level], made the first time she is drawn.
+func _make_witch(level: LmLevel, index: int) -> Node3D:
+	var loop: Dictionary[Variant, Variant] = level.witches[index]
+	var view := LmWitch.new()
+	# In the tree first: her hat and eyes are placed from where her head is.
+	add_child(view)
+	view.build(float(loop["sight"]) * game.config.witch_sight_scale, float(loop["cone"]) * game.config.witch_cone_scale)
+	return view
 
 
 func _glimpse_at(level: LmLevel, event: Dictionary) -> void:
@@ -626,36 +377,8 @@ func _glimpse_at(level: LmLevel, event: Dictionary) -> void:
 ## The player's own footfalls, and the doors they open, heard. Both from what the world already
 ## says (where the player is drawn, what they have opened), so offline and connected alike.
 func _hear_player(level: LmLevel) -> void:
-	if audio == null or _covered():
-		return
-
-	var at := player.drawn_eye_position()
-
-	if _stride_from != Vector3.INF:
-		var moved := Vector2(at.x - _stride_from.x, at.z - _stride_from.z).length()
-		# A warp (a catch, a level change) is not a step.
-		if moved < 1.0 and player.controller != null and player.controller.state.is_grounded():
-			_stride += moved
-
-	_stride_from = at
-	var crouched := player.is_crouching()
-
-	if _stride >= (STRIDE_CROUCHED if crouched else STRIDE):
-		_stride = 0.0
-		var _stepped := audio.step(crouched)
-
-	# A new level (or a catch that reset this one) is a new set of doors: nothing to hear.
-	if _doors_level != player.level or player.opened.size() < _doors_heard.size():
-		_doors_heard = player.opened.duplicate()
-		_doors_level = player.level
-		return
-
-	for door_id: String in player.opened:
-		if not _doors_heard.has(door_id):
-			_doors_heard[door_id] = true
-			var door: Dictionary = level.doors.get(door_id, {})
-			if not door.is_empty():
-				var _creaked := audio.door(level.position + (door["centre"] as Vector3) + Vector3(0, 1.2, 0))
+	if _people != null and audio != null and not _covered():
+		_people.hear(self, player, level)
 
 
 ## The first moment of a catch: the witch that has you, in your face, arms up, with a shriek.
@@ -668,19 +391,8 @@ func _scare_at(delta: float) -> void:
 		_scare.name = "Scare"
 		_scare.visible = false
 
-	if _scare_left <= 0.0:
-		_scare.visible = false
-		return
-
-	_scare_left -= delta
-	_scare.visible = true
-	# At her reach (1.6 m): the lunge carries her claws to the lens, she fills the view from the waist up, lit by her own eyes.
-	var forward := -camera.global_basis.z
-	forward.y = 0.0
-	forward = forward.normalized() if forward.length_squared() > 0.001 else Vector3.FORWARD
-	var feet := camera.global_position + forward * 1.6 - Vector3(0, 1.85, 0)
-	var _moved: float = _scare.call(&"place", feet, atan2(forward.x, forward.z), 0.0, delta)
-	_scare.call(&"set_seeing", true, delta)
+	if _house != null:
+		_house.scare(self, camera, delta)
 
 
 func _build_scares() -> void:

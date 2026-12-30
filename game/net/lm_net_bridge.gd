@@ -333,70 +333,20 @@ func _send_progress(key: StringName) -> void:
 
 
 func server_tick(tick: int) -> void:
-	_game_ticked_for = -1
-
-	if net != null:
-		net.server_tick(tick)
-
-	# A server with nobody on it has no behaviours to call this; the witches keep walking.
-	ensure_game_ticked(tick)
+	if LmSeatWire.net != null:
+		LmSeatWire.net.server_tick(self, tick)
 
 
 func ensure_game_ticked(tick: int) -> void:
-	if _game_ticked_for == tick or game == null:
-		return
-
-	_game_ticked_for = tick
-
-	for key: StringName in _behaviours:
-		var behaviour: LmPlayerNet = _behaviours[key]
-
-		if behaviour.player != null and behaviour.identity != null and behaviour.identity.owner_peer_id > 0:
-			behaviour.player.controller.apply_command(behaviour.last_move.duplicate_command())
-
-	# The house's tick is the server's: step() counts one, so it starts one short. The witches
-	# are posed from it on both ends, and a house a tick off from its clients is a witch a tick
-	# off from where they see her.
-	game.tick = tick - 1
-	game.step(net.clock.tick_duration())
-
-
+	if LmSeatWire.net != null:
+		LmSeatWire.net.ensure_ticked(self, tick)
 
 
 func receive_input(peer_id: int, payload: PackedByteArray) -> GSResult:
-	if net == null or not net.is_server:
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "Only the server takes input.")
+	if LmSeatWire.net == null:
+		return GSResult.fail(GSError.CODE_FORBIDDEN, "No native match code.")
 
-	if not _key_of_peer.has(peer_id):
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "That peer has no player.")
-
-	if payload.size() <= ACK_BYTES:
-		return GSResult.fail(GSError.CODE_PARSE, "Input packet is too short.")
-
-	var _acked := net.receive_ack_payload(peer_id, payload.slice(0, ACK_BYTES))
-
-	# A batch: this tick's command and the ones before it (see [constant INPUT_COPIES]). Copies
-	# of ticks already simulated are skipped rather than pushed, or each would count as a late
-	# input; the packet's own tick is always pushed, so a late one still counts.
-	var batch := GSNetInput.read_batch(
-		GSNetReader.new(payload.slice(ACK_BYTES)),
-		func() -> GSNetInput: return LmNetCommand.new()
-	)
-
-	if batch.is_empty():
-		return GSResult.fail(GSError.CODE_PARSE, "Input packet carries no command.")
-
-	var buffer := net.input_buffer_for(peer_id)
-	var newest := batch[batch.size() - 1]
-	var pushed := GSResult.success(false)
-
-	for input in batch:
-		if input != newest and input.tick <= buffer.last_consumed_tick():
-			continue
-
-		pushed = buffer.push(input)
-
-	return pushed
+	return LmSeatWire.net.receive_input(net, _key_of_peer, peer_id, payload, ACK_BYTES)
 
 
 func receive_request(peer_id: int, payload: PackedByteArray) -> GSResult:

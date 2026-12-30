@@ -54,7 +54,7 @@ var spooked_at: float = -1000.0
 
 ## Per witch index, what she is doing about this player: {"head": her head's yaw now, "notice":
 ## seconds a sound or the light has been perceived, "alert": she has reacted, "hold": seconds
-## the alert has left, "at": where she is looking}. The server's alone (see LmGame._listen).
+## the alert has left, "at": where she is looking}. The server's alone (see LmGame._watch).
 var gaze: Dictionary = {}
 ## Seconds left of the noise a door or a switch makes, on top of footsteps.
 var noise_left: float = 0.0
@@ -235,8 +235,8 @@ func set_avatar(next: GSAvatar) -> void:
 		figure = null
 
 
-## What the figure is told of its movement, kept so a frame builds no dictionary.
-var _motion: Dictionary = {}  # perf-lint: allow untyped_array the native figure takes it untyped
+## gs-sim's drawing of one person, for [method present_body].
+var _drawer: RefCounted = GSNativeHooks.make(&"GSSimWitchPeople", "nobody is drawn")
 
 ## A winner's crown, made the first time they are drawn as one.
 var crown: Label3D = null
@@ -244,40 +244,35 @@ var crown: Label3D = null
 
 ## What somebody else sees: one of the family's people in this player's avatar, and a crown over a winner.
 ## [param simulated_here] draws the body between ticks, as the camera is (see
-## [method drawn_eye_position]); only for this machine's own player.
-func present_body(own_view: bool, simulated_here: bool = false, batch: GSHumanoidFigureBatch = null) -> void:
-	if figure == null:
-		figure = LmFigure.new()
-		figure.name = "Figure"
-		add_child(figure)
-		var index := LmAvatars.skin_index(avatar)
-		figure.build(1.8, LmAvatars.SKIN_ATLASES[maxi(index, 0)], Color.WHITE)
+## [method drawn_eye_position]); only for this machine's own player. The client's frame draws everybody in one
+## call of its own; a script that overrides this is asked there instead.
+func present_body(own_view: bool, simulated_here: bool = false, _batch: GSHumanoidFigureBatch = null) -> void:
+	if _drawer == null:
+		return
 
-	figure.visible = not own_view
-	var at := controller.render_state().position if simulated_here else global_position
-	_motion["on_floor"] = controller.state.mode == GSFpsState.Mode.GROUND
-	_motion["vertical"] = controller.state.velocity.y
-	_motion["crouched"] = controller.state.crouch_fraction > 0.5
-	# The view's pitch: the upper body and the head follow it, which in a game about who is
-	# looking at whom is the point.
-	_motion["aim"] = deg_to_rad(controller.state.pitch)
-	figure.set_motion(_motion)
-	figure.pose(at, deg_to_rad(controller.state.yaw), horizontal_speed(), batch)
+	var drawn: Array[Variant] = _drawer.body(self, own_view, simulated_here)
+	GSHumanoidFigureBatch.animate_all(drawn[1], drawn[2], drawn[3])
 
-	if won and crown == null:
-		crown = Label3D.new()
-		crown.name = "Crown"
-		crown.text = "♛"
-		crown.font_size = 160
-		crown.pixel_size = 0.004
-		crown.modulate = Color(1.0, 0.82, 0.2)
-		crown.outline_modulate = Color(0.3, 0.2, 0.0)
-		crown.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		crown.position = Vector3(0, 2.35, 0)
-		add_child(crown)
 
-	if crown != null:
-		crown.visible = won and not own_view
+## The figure, made the first time this player is drawn.
+func make_figure() -> void:
+	figure = LmFigure.new()
+	figure.name = "Figure"
+	add_child(figure)
+	figure.build(1.8, LmAvatars.SKIN_ATLASES[maxi(LmAvatars.skin_index(avatar), 0)], Color.WHITE)
+
+
+func make_crown() -> void:
+	crown = Label3D.new()
+	crown.name = "Crown"
+	crown.text = "♛"
+	crown.font_size = 160
+	crown.pixel_size = 0.004
+	crown.modulate = Color(1.0, 0.82, 0.2)
+	crown.outline_modulate = Color(0.3, 0.2, 0.0)
+	crown.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	crown.position = Vector3(0, 2.35, 0)
+	add_child(crown)
 
 
 func describe() -> Dictionary:

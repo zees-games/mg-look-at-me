@@ -17,12 +17,11 @@ func ensure_runtime() -> GSProfileRuntime:
 
 ## Everybody's movement tick as one native loop.
 var _rows := LmRows.new()
-## Who [method _move_players] found in play this tick: one list, filled again every tick.
-var _playing: Array[LmPlayer] = []
 
 
 func _init() -> void:
 	config = LmConfig.new()
+	_setup_witches()
 
 
 ## A player's motor mask under `mp_solidplayers`: the walls, and the other players when they
@@ -156,7 +155,7 @@ func leave(key: StringName) -> void:
 	players.erase(key)
 	_rows.reseat()
 	if block_rules != null:
-		block_rules.call(&"forget", key)
+		block_rules.forget(key)
 	player.queue_free()
 	apply_pass_through()
 	player_left.emit(key)
@@ -201,59 +200,13 @@ func _physics_process(delta: float) -> void:
 	step(delta)
 
 
+## One tick, all of it in gs-sim: the lifts, everybody's walk, the doors, the witches, and whoever an event, a warp
+## or the way out is due for.
 func step(delta: float) -> void:
 	tick += 1
-	_pose_lifts()
 
-	if not authoritative:
-		return
-
-	var held := hold_clock.is_valid() and bool(hold_clock.call())
-	var playing := _move_players(delta, held)
-
-	if held:
-		return
-
-	var seconds := float(tick) / float(maxi(tick_rate, 1))
-
-	for player in playing:
-		_watch(player, seconds, delta)
-		fire_events(player)
-		_check_warps(player)
-		_check_exit(player)
-
-
-## Everybody's movement tick: one native call ([LmRows]), or player by player where the rows are not to be had. Returns who
-## is in play, which is not a caught player waiting to be put back. [param held]: under the cover bodies only settle.
-# hot-script: the walk is GSSimRosterLanes.run; the rest is the game's own doors, catches and keys
-func _move_players(delta: float, held: bool) -> Array[LmPlayer]:
-	var native: bool = config.native_walk and delta > 0.0 and _rows.ready(players)
-	var on := PackedByteArray()
-	_playing.clear()
-
-	for key: StringName in players:
-		var player: LmPlayer = players[key]
-
-		if not held and player.caught_left > 0.0:
-			player.caught_left -= delta
-
-			if player.caught_left <= 0.0:
-				_put_back(player)
-
-			on.append(0)
-			continue
-
-		_apply_doors(player)
-		_playing.append(player)
-		on.append(int(native and player.before_tick(tick, delta)))
-
-		if not native:
-			player.simulate(tick, delta)
-
-	if native:
-		_rows.tick(tick, delta, on)
-
-	return _playing
+	if _ticker != null:
+		_ticker.step(self, delta)
 
 
 func _put_back(player: LmPlayer) -> void:
@@ -380,17 +333,6 @@ func describe_lines() -> PackedStringArray:
 		lines.append("  %s %s" % [(players[key] as LmPlayer).display_name, (players[key] as LmPlayer).describe()])
 
 	return lines
-
-
-## Every level's lift cars at this tick's time, on every end, so a mirror draws the car where the server has it.
-func _pose_lifts() -> void:
-	var seconds := float(tick) / float(maxi(tick_rate, 1))
-
-	for number: int in levels:
-		var level: LmLevel = levels[number]
-
-		if not level.lifts.is_empty():
-			level.lift_pose(seconds)
 
 
 ## The house this session was asked to open on (the start menu, a "Play map" link), or empty. By path:

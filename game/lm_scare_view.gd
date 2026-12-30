@@ -29,6 +29,8 @@ var _sway := 0.0
 var _clown: Node3D = null
 ## The lunge in progress: {"left", "total", "from"}, or empty.
 var _lunge: Dictionary = {}
+## The figures of a frame: where the demons, the clown and a jump scare are, in gs-sim.
+var _native: RefCounted = GSNativeHooks.make(&"GSSimWitchScareView", "no scare is drawn")
 
 
 ## One tick: ask the director, show what it says, keep the figures as the director has them.
@@ -39,9 +41,9 @@ func present(delta: float, view: Dictionary) -> Array[Dictionary]:
 	for event in events:
 		_on_event(event, eye)
 
-	_sync_demons(eye)
-	_sync_clown(delta, eye)
-	_animate(delta, eye, view["forward"])
+	if _native != null:
+		_native.call(&"present", self, delta, eye, view["forward"])  # perf-lint: allow dynamic_call the library is optional
+
 	return events
 
 
@@ -89,50 +91,27 @@ func rest() -> void:
 	if flash != null:
 		flash.color = Color(0, 0, 0, 0)
 
-	_sync_demons(Vector3.ZERO)
+	clear_figures()
 
 
-## The clown floats where the director put it, a little above the floor, watching; during a lunge
-## it flies at the lens with its jaw wide, then is gone.
-func _sync_clown(delta: float, eye: Vector3) -> void:
-	var present := not director.clown.is_empty() or not _lunge.is_empty()
+## Every demon standing in a room, gone.
+func clear_figures() -> void:
+	for figure: Node3D in _figures.values():
+		figure.queue_free()
 
-	if not present:
-		if _clown != null:
-			_clown.visible = false
+	_figures.clear()
 
-		return
 
-	if _clown == null:
-		_clown = LmClown.new()
-		add_child(_clown)
+## The clown, built the first time one floats; null when there is no model.
+func _make_clown() -> Node3D:
+	_clown = LmClown.new()
+	add_child(_clown)
 
-		if not _clown.call(&"build"):
-			_clown.queue_free()
-			_clown = null
-			_lunge = {}
-			return
+	if not _clown.call(&"build"):
+		_clown.queue_free()
+		_clown = null
 
-	_clown.visible = true
-
-	if _lunge.is_empty():
-		var at: Vector3 = director.clown["at"]
-		_clown.global_position = at + Vector3(0, 0.75 + sin(_sway * 0.9) * 0.08, 0)
-		_clown.set(&"mouth", 0.0)
-		_clown.call(&"watch", eye, delta)
-		return
-
-	_lunge["left"] = float(_lunge["left"]) - delta
-	var t := 1.0 - clampf(float(_lunge["left"]) / maxf(float(_lunge["total"]), 0.01), 0.0, 1.0)
-	var from: Vector3 = _lunge["from"]
-	var face := eye + Vector3(0, -0.85, 0) + (from - eye).normalized() * 1.15
-	_clown.global_position = from.lerp(face, t * t)
-	_clown.set(&"mouth", 1.0)
-	_clown.call(&"watch", eye, delta)
-
-	if float(_lunge["left"]) <= 0.0:
-		_lunge = {}
-		_clown.visible = false
+	return _clown
 
 
 func _start_lunge(event: Dictionary, eye: Vector3) -> void:
@@ -190,82 +169,12 @@ func _ensure_witch() -> void:
 	_scare_witch.visible = false
 
 
-func _sync_demons(eye: Vector3) -> void:
-	var live := {}
-
-	for demon in director.demons:
-		live[int(demon["id"])] = demon
-
-		if not _figures.has(int(demon["id"])):
-			var figure := make_demon(1.0)
-			figure.name = "Demon%d" % int(demon["id"])
-			add_child(figure)
-			_figures[int(demon["id"])] = figure
-
-		var node: Node3D = _figures[int(demon["id"])]
-		node.global_position = demon["at"]
-
-	for id: int in _figures.keys():
-		if not live.has(id):
-			(_figures[id] as Node3D).queue_free()
-			_figures.erase(id)
-
-
-func _animate(delta: float, eye: Vector3, forward: Vector3) -> void:
-	_sway += delta
-
-	for id: int in _figures:
-		var node: Node3D = _figures[id]
-		# Always facing you, with a slow lean: it does not walk, it is simply nearer when you look back.
-		var to := eye - node.global_position
-		node.rotation.y = atan2(to.x, to.z)
-		node.rotation.z = sin(_sway * 1.3 + float(id)) * 0.06
-
-	if _flash_alpha > 0.0:
-		_flash_alpha = maxf(_flash_alpha - delta * 2.2, 0.0)
-
-	if flash != null:
-		flash.color = Color(1, 1, 1, _flash_alpha) if _scare_left > 0.0 or _flash_alpha > 0.0 else Color(0, 0, 0, 0)
-
-	if _scare_left <= 0.0:
-		if _scare_figure != null:
-			_scare_figure.queue_free()
-			_scare_figure = null
-
-		if _scare_witch != null:
-			_scare_witch.visible = false
-
-		return
-
-	_scare_left -= delta
-	var flat := Vector3(forward.x, 0.0, forward.z)
-	flat = flat.normalized() if flat.length_squared() > 0.001 else Vector3.FORWARD
-	var right := flat.cross(Vector3.UP)
-	var style: String = _jump.get("style", "")
-	var side: float = _jump.get("side", 0.0)
-
-	if style == "behind":
-		if _scare_figure != null:
-			var at: Vector3 = _jump["where"]
-			_scare_figure.global_position = at
-			var look := eye - at
-			_scare_figure.rotation.y = atan2(look.x, look.z)
-
-		return
-
-	# In front of the lens, a little to one side, lunging in over the first moments.
-	var progress := 1.0 - clampf(_scare_left / maxf(_scare_total, 0.01), 0.0, 1.0)
-	var distance := lerpf(2.2, 1.0, minf(progress * 4.0, 1.0))
-	var feet := eye + flat * distance + right * side * 0.3 - Vector3(0, 1.75, 0)
-	var facing := atan2(-flat.x, -flat.z)
-
-	if _scare_figure != null:
-		_scare_figure.global_position = feet
-		_scare_figure.rotation.y = facing
-
-	if _scare_witch != null and _scare_witch.visible:
-		var _moved: float = _scare_witch.call(&"place", feet, atan2(flat.x, flat.z), 0.0, delta)
-		_scare_witch.call(&"set_seeing", true, delta)
+## A demon for the director's number [param id]; gs-sim places it and frees it.
+func _make_demon_figure(id: int) -> Node3D:
+	var figure := make_demon(1.0)
+	figure.name = "Demon%d" % id
+	add_child(figure)
+	return figure
 
 
 ## A demon: a pale head over a dark, narrow body, arms to the knees, two red eyes and a faint

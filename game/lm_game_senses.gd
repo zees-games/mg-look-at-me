@@ -4,6 +4,9 @@ const LmSpawnEdit := preload("lm_spawn_edit.gd")
 
 ## The rules a house plays by: doors, interaction, the events and the commands.
 
+## The whole tick, the doors, the witches' watch and a frame's house, in gs-sim.
+var _ticker: RefCounted = GSNativeHooks.make(&"GSSimLookAtMeTick", "nobody moves, no door opens and no witch looks")
+
 ## Puts [param player] in the start room of level [param number] with that level's progress
 ## fresh. What the lobby is, what a catch does under "reset", and what /l does.
 func send_to(player: LmPlayer, number: int) -> void:
@@ -21,28 +24,11 @@ func send_to(player: LmPlayer, number: int) -> void:
 	player.place_at(spot[0], spot[1])
 
 
+## The doors [param player] walks through now: what they opened, and what a witch holds open by the shared clock.
+# native-twin: GSSimLookAtMeTick.doors
 func _apply_doors(player: LmPlayer) -> void:
-	var level := level_of(player)
-	var rids: Array[RID] = []
-	player.lift_level = level if level != null and not level.lifts.is_empty() else null
-
-	if level != null:
-		var ids: Dictionary = player.opened.duplicate()
-
-		# A door a witch is opening is open for everybody while she has it open: the same clock
-		# on every machine, so a predicting client agrees with the server (Decision 2).
-		for door_id: String in level.witch_doors(seconds_now(), config.witch_speed_scale, config.witch_head_sweep, config.witch_door_seconds):
-			ids[door_id] = true
-
-		for door_id: String in ids:
-			var rid := level.door_rid(door_id)
-
-			if rid.is_valid():
-				rids.append(rid)
-
-	player.set_open_doors(rids)
-
-
+	if _ticker != null:
+		_ticker.doors(self, player)
 
 
 ## What [param key] would interact with now: {"kind": item|door|station, "id", "text"} or {}.
