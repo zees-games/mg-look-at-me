@@ -289,8 +289,8 @@ func _process(delta: float) -> void:
 
 	# Only the level you are on is drawn: the compatibility renderer caps lights, and the nearest were
 	# dropped with three levels' lamps in view. Bodies stay; only the drawing goes.
-	for n: int in game.levels:
-		(game.levels[n] as Node3D).visible = n == player.level
+	if game._look != null:
+		game._look.show_only(game.levels, player.level)
 
 	_draw_house(get_process_delta_time())
 

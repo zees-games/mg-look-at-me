@@ -6,6 +6,8 @@ const LmSpawnEdit := preload("lm_spawn_edit.gd")
 
 ## The whole tick, the doors, the witches' watch and a frame's house, in gs-sim.
 var _ticker: RefCounted = GSNativeHooks.make(&"GSSimLookAtMeTick", "nobody moves, no door opens and no witch looks")
+## What one player sees and would use, in gs-sim.
+var _look: RefCounted = GSNativeHooks.make(&"GSSimLookAtMeLook", "nothing can be used and no step is named")
 
 ## Puts [param player] in the start room of level [param number] with that level's progress
 ## fresh. What the lobby is, what a catch does under "reset", and what /l does.
@@ -31,69 +33,13 @@ func _apply_doors(player: LmPlayer) -> void:
 		_ticker.doors(self, player)
 
 
-## What [param key] would interact with now: {"kind": item|door|station, "id", "text"} or {}.
+## What [param key] would interact with now: {"kind": item|door|station, "id", "text"} or {}. What is behind or beside
+## the eye is out of reach: what you interact with is what you are looking at.
+# native-twin: GSSimLookAtMeLook.target
 func target_of(key: StringName) -> Dictionary:
 	var player: LmPlayer = players.get(key, null)
 	var level := level_of(player) if player != null else null
-
-	if level == null or player.caught_left > 0.0:
-		return {}
-
-	var eye := player.eye_position() - level.position
-	var look := player.look_direction()
-	var best := {}
-	var best_d := config.reach + 0.6
-
-	for item_id: String in level.items:
-		if player.taken.has(item_id):
-			continue
-
-		var at: Vector3 = (level.items[item_id]["at"] as Vector3) + Vector3(0, 0.9, 0)
-		var d := _reach_to(eye, look, at)
-
-		if d < best_d:
-			best_d = d
-			best = {"kind": "item", "id": item_id, "text": "Take the %s" % str(level.items[item_id]["doc"]["name"]).to_lower()}
-
-	for station_id: String in level.stations:
-		var station: Dictionary = level.stations[station_id]["doc"]
-
-		if player.used.has(station_id) and not _repeatable(station):
-			continue
-
-		var d := _reach_to(eye, look, (level.stations[station_id]["at"] as Vector3) + Vector3(0, 0.8, 0))
-
-		if d < best_d:
-			best_d = d
-			best = {"kind": "station", "id": station_id, "text": str(station.get("verb", "Use it"))}
-
-	for door_id: String in level.doors:
-		if player.opened.has(door_id):
-			continue
-
-		var d := _reach_to(eye, look, (level.doors[door_id]["centre"] as Vector3) + Vector3(0, 1.2, 0))
-
-		if d < best_d:
-			best_d = d
-			best = {"kind": "door", "id": door_id, "text": "Open the %s" % str(level.doors[door_id]["doc"].get("label", "door")).to_lower()}
-
-	return best
-
-
-static func _repeatable(_station: Dictionary) -> bool:
-	return false
-
-
-## Distance to [param at], or INF when it is behind or beside the eye: what you interact with
-## is what you are looking at, not what is behind you.
-func _reach_to(eye: Vector3, look: Vector3, at: Vector3) -> float:
-	var to := at - eye
-	var d := to.length()
-
-	if d > config.reach + 0.6 or (d > 0.8 and look.dot(to / d) < 0.55):
-		return INF
-
-	return d
+	return _look.target(player, level, config.reach) if level != null and _look != null else {}
 
 
 ## Presses E. Returns the line the player is told.
@@ -220,19 +166,10 @@ func _name_of(level: LmLevel, item_id: String) -> String:
 
 
 ## The step a player is on: the first in the document they have not done.
+# native-twin: GSSimLookAtMeLook.step
 func step_of(player: LmPlayer) -> String:
 	var level := level_of(player)
-
-	if level == null:
-		return ""
-
-	for step: Dictionary in level.doc.get("steps", []):
-		if _done(player, level, step.get("when", {}), ""):
-			continue
-
-		return str(step["text"])
-
-	return "Get out"
+	return String(_look.step(self, player, level)) if level != null and _look != null else ""
 
 
 ## Whether a step's or an event's condition holds for [param player]: holds an item (or ever

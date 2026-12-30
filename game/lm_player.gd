@@ -112,18 +112,10 @@ static func tunables_for(config: LmConfig) -> GSFpsTunables:
 ## Rides a lift: before the move on every end that simulates this player, the car is posed for this tick and
 ## anyone standing on it goes with it ([GSFpsLiftCycle]; the motor does not carry riders). [member lift_level] is the
 ## level when it has lifts, else null.
+# native-twin: GSSimLookAtMeLook.lift
 func carry_lift(tick: int) -> void:
-	if lift_level == null:
-		return
-
-	var rate := float(maxi(tick_rate, 1))
-	var now := float(tick) / rate
-	var level := lift_level
-	level.lift_pose(now)
-	var dy: float = level.lift_carry(controller.state.position - level.position, float(tick - 1) / rate, now)
-
-	if dy != 0.0:
-		controller.state.position.y += dy
+	if lift_level != null and _lifter != null:
+		_lifter.lift(self, lift_level, tick, tick_rate)
 
 
 func simulate(tick: int, delta: float) -> void:
@@ -235,6 +227,8 @@ func set_avatar(next: GSAvatar) -> void:
 		figure = null
 
 
+## gs-sim's lift ride, for [method carry_lift].
+var _lifter: RefCounted = GSNativeHooks.make(&"GSSimLookAtMeLook", "lifts leave their riders behind")
 ## gs-sim's drawing of one person, for [method present_body].
 var _drawer: RefCounted = GSNativeHooks.make(&"GSSimWitchPeople", "nobody is drawn")
 
