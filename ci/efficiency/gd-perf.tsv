@@ -148,7 +148,6 @@ game/lm_game_senses.gd::_name_of::dynamic_call	2
 game/lm_game_senses.gd::_name_of::string_build	5
 game/lm_game_senses.gd::_open::string_build	3
 game/lm_game_senses.gd::_open::untyped_array	1
-game/lm_game_senses.gd::_repeatable::untyped_array	1
 game/lm_game_senses.gd::_share::dynamic_call	1
 game/lm_game_senses.gd::_use::string_build	6
 game/lm_game_senses.gd::_use::untyped_array	1

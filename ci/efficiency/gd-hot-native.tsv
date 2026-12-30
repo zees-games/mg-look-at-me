@@ -152,8 +152,6 @@ game/lm_game_senses.gd::_fire::hot_gdscript	7
 game/lm_game_senses.gd::_given::hot_gdscript	5
 game/lm_game_senses.gd::_name_of::hot_gdscript	9
 game/lm_game_senses.gd::_open::hot_gdscript	9
-game/lm_game_senses.gd::_reach_to::hot_gdscript	5
-game/lm_game_senses.gd::_repeatable::hot_gdscript	1
 game/lm_game_senses.gd::_share::hot_gdscript	6
 game/lm_game_senses.gd::_unlock::hot_gdscript	5
 game/lm_game_senses.gd::_use::hot_gdscript	20
@@ -163,8 +161,6 @@ game/lm_game_senses.gd::fire_events::hot_gdscript	27
 game/lm_game_senses.gd::interact::hot_gdscript	26
 game/lm_game_senses.gd::seconds_now::hot_gdscript	1
 game/lm_game_senses.gd::send_to::hot_gdscript	10
-game/lm_game_senses.gd::step_of::hot_gdscript	8
-game/lm_game_senses.gd::target_of::hot_gdscript	32
 game/lm_game_witches.gd::hear_voice::hot_gdscript	3
 game/lm_hash.gd::unit::hot_gdscript	1
 game/lm_level.gd::_bounds_of::hot_gdscript	15
@@ -242,7 +238,6 @@ game/lm_module.gd::_noblock_runtime::hot_gdscript	1
 game/lm_module.gd::_noblock_side::hot_gdscript	1
 game/lm_module.gd::_wire_identity::hot_gdscript	7
 game/lm_module.gd::_wire_voice::hot_gdscript	4
-game/lm_player.gd::carry_lift::hot_gdscript	9
 game/lm_player.gd::drawn_eye_position::hot_gdscript	2
 game/lm_player.gd::eye_position::hot_gdscript	1
 game/lm_player.gd::horizontal_speed::hot_gdscript	2
