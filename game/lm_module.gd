@@ -24,6 +24,9 @@ var progress: LmProgress = null
 ## Account key to the session holding it, for the points events.
 var _points_sessions: Dictionary[StringName, int] = {}
 
+## Whether a player may be caught now, natively (LmGame.harm_gate); kept here because a Callable does not keep it.
+var _harm_gate: RefCounted = null
+
 
 func _module_name() -> String:
 	return "lookatme"
@@ -140,11 +143,10 @@ func _game_load() -> GSResult:
 	_bind_rule_cvars(world)
 
 	# gs-game's "still loading": a seat behind its client's cover is not caught (LmGame.harm_gate).
-	world.harm_gate = func(key: StringName) -> bool:
-		if bridge == null:
-			return true
-		var peer: int = bridge.call("peer_of", key)
-		return peer <= 0 or can_peer_be_harmed(peer)
+	_harm_gate = GSNativeHooks.make(&"GSSimLookAtMeHarmGate", "who may be caught")
+	if _harm_gate != null:
+		_harm_gate.follow(self)
+		world.harm_gate = Callable(_harm_gate, &"allows")
 
 	_wire_voice(world)
 
