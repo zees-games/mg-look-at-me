@@ -207,8 +207,6 @@ func _build_settings() -> void:
 	# gs-game's look-to-gag on the keys LmBindings binds (G, K: H is help); this game aims with a ray.
 	platform.look_target_fn = voice_target
 	platform.look_chat_mute_fn = _chat_mute
-	# The command line has the keyboard while it is open: its Escape is its own.
-	platform.busy_fn = func() -> bool: return _command != null and _command.visible
 	platform.board_snapshot_fn = board_snapshot
 	# M: the house list. Solo a choice opens that house here at once; connected the server
 	# decides, by the owner's `sv_map_menu_flag`, and anybody without it gets a vote instead
@@ -585,6 +583,8 @@ func _build_hud_controls() -> void:
 	_command.visible = false
 	_command.text_submitted.connect(_on_command)
 	_hud.add_child(_command)
+	# The command line has the keyboard while it is open: its Escape is its own.
+	platform.busy_fn = Callable(_command, &"is_visible")
 
 
 ## The key the use action is on now, as its name ("E"). Binds the default first if nothing has.
