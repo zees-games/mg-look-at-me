@@ -119,7 +119,7 @@ func _build_entity(player: LmPlayer, peer_id: int, net_id: int = 0) -> GSNetIden
 	identity.authority = GSNetIdentity.Authority.SHARED
 	identity.always_relevant = true
 	player.add_child(identity)
-	var registered := net.registry.register(identity, net_id, net.clock.tick, net.config)
+	var registered: GSResult = net.registry.register(identity, net_id, net.clock.tick, net.config)
 
 	if not registered.ok:
 		GSLog.warn(CHANNEL, "could not replicate a player", {"error": str(registered.error)})
@@ -246,7 +246,7 @@ func _apply_join(data: Dictionary) -> void:
 	var identity := _build_entity(player, net.local_peer_id if mine else 0, int(data.get("net_id", 0)))
 
 	if mine:
-		var _claimed := net.registry.change_owner(identity.net_id, net.local_peer_id)
+		var _claimed: GSResult = net.registry.change_owner(identity.net_id, net.local_peer_id)
 
 
 ## A document that does not parse is the stock person, not a refused join: an avatar is

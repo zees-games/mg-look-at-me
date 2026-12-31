@@ -133,7 +133,7 @@ func _test_voice() -> void:
 	packet.channel = GSVoiceRouter.Channel.PROXIMITY
 	packet.codec_id = &"adpcm"
 	packet.payload = GSVoiceCodec.instance_for(&"adpcm").encode(GSVoiceSourceBuffer.tone(300.0, 0.02, format.sample_rate, 0.4))
-	var relayed := router.relay(1, packet.to_bytes())
+	var relayed: GSResult = router.relay(1, packet.to_bytes())
 	_check(relayed.ok, "a frame relays", str(relayed.error))
 
 	var expected_clear := GSVoiceProximity.gain(centre.distance_to(clear_at), router.proximity_range, router.proximity_min_distance, router.proximity_falloff)

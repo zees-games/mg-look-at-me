@@ -71,7 +71,7 @@ func _report_win_points(key: StringName) -> void:
 
 
 func _report_player_points(key: StringName, event: String) -> void:
-	var session := server.session_by_userid(_points_sessions.get(key, 0)) if server != null else null
+	var session: GSClientSession = server.session_by_userid(_points_sessions.get(key, 0)) if server != null else null
 	if session != null and has_method(&"report_points"):
 		var _r: Variant = call(&"report_points", session, event)
 
@@ -80,8 +80,8 @@ func _make_bridge() -> Node:
 	var made := LmNetBridge.new()
 	# A win and a level reached are kept under the account, so a reconnect is the same person.
 	made.key_fn = func(_peer_id: int, session_id: int) -> StringName:
-		var session := server.session_by_userid(session_id) if server != null else null
-		var uid := session.uid() if session != null else ""
+		var session: GSClientSession = server.session_by_userid(session_id) if server != null else null
+		var uid: String = session.uid() if session != null else ""
 		var key := StringName("uid:%s" % uid) if uid != "" else &""
 
 		if key != &"":
@@ -99,7 +99,7 @@ func _make_bridge() -> Node:
 
 
 func _drop_superseded(peer_id: int) -> void:
-	var session := server.session_of(peer_id) if server != null else null
+	var session: GSClientSession = server.session_of(peer_id) if server != null else null
 
 	if session != null and session.is_active():
 		var _kicked := server.kick(session, LmNetBridge.SUPERSEDED_REASON)
@@ -363,7 +363,7 @@ func _build_vote(world: LmGame) -> void:
 
 		for key: StringName in world.players:
 			var peer: int = bridge.call("peer_of", key) if bridge != null else 0
-			var session := server.session_of(peer) if server != null and peer > 0 else null
+			var session: GSClientSession = server.session_of(peer) if server != null and peer > 0 else null
 
 			if session != null:
 				out.append(StringName(str(session.userid)))
@@ -380,12 +380,12 @@ func _build_vote(world: LmGame) -> void:
 		elif server != null:
 			server.broadcast_message(line)
 	vote.is_admin_fn = func(voter: StringName) -> bool:
-		var session := server.session_by_userid(String(voter).to_int()) if server != null else null
+		var session: GSClientSession = server.session_by_userid(String(voter).to_int()) if server != null else null
 		return session != null and session.has_permission(GSAdminFlags.CHANGEMAP)
 	# Who a voter is: the ballot draws their avatar, and gs-vote's chat lines ("Alice
 	# nominated The Asylum.") name them with it. Unset, both fell back to the userid.
 	vote.people_fn = func(voter: StringName) -> Dictionary:
-		var session := server.session_by_userid(String(voter).to_int()) if server != null else null
+		var session: GSClientSession = server.session_by_userid(String(voter).to_int()) if server != null else null
 
 		if session == null:
 			return {}
@@ -541,7 +541,7 @@ func _wire_identity() -> void:
 ## scoped profile key only admission knows, so any other lookup finds nobody. Duck-typed, because a server
 ## without gs-platform is a configuration.
 func _avatar_for(session_id: int) -> GSAvatar:
-	var session := server.session_by_userid(session_id) if server != null else null
+	var session: GSClientSession = server.session_by_userid(session_id) if server != null else null
 	var platform: Object = server.modules.get_module("platform") \
 		if server != null and server.modules != null else null
 
@@ -556,7 +556,7 @@ func _avatar_for(session_id: int) -> GSAvatar:
 
 func _on_profile(event: GSEvent) -> void:
 	var session_id := event.get_int("userid")
-	var session := server.session_by_userid(session_id) if server != null else null
+	var session: GSClientSession = server.session_by_userid(session_id) if server != null else null
 	var link := bridge as LmNetBridge
 
 	if session == null or link == null:

@@ -27,7 +27,7 @@ func _type_name() -> StringName:
 	return NAME
 
 
-const _kind_limit := LmEvents.Ask.size()
+var _kind_limit: int = LmEvents.Ask.size()
 
 ## Whether every [enum LmEvents.Ask] fits in [constant KIND_BITS]. What a check reads: the writer
 ## masks a value to its field, so a kind past it goes out as a smaller one and nothing errors.

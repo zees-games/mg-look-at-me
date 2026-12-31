@@ -395,7 +395,7 @@ func _test_a_clown_lunge_over_the_socket() -> void:
 	var _reg := client_net.messages.register(LmRequest.NAME, LmRequest, GSNetMessage.Delivery.RELIABLE, GSNetMessage.Direction.TO_SERVER)
 	client_net.send_fn = func(_p: int, payload: PackedByteArray, _d: int) -> void: sink.send_request(payload)
 	var spook := func(amount: float) -> void:
-		var _r := client_net.send(LmRequest.new(LmEvents.Ask.ACT, LmEvents.write_json({"action": "spook", "amount": amount})), 1)
+		var _r: GSResult = client_net.send(LmRequest.new(LmEvents.Ask.ACT, LmEvents.write_json({"action": "spook", "amount": amount})), 1)
 	await _a_clown_lunge_over_the_socket_2(side, link, victim, spook)
 
 

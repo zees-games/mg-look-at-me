@@ -133,7 +133,7 @@ func remove_peer(peer_id: int) -> void:
 	game.leave(key)
 
 	if net.peers().has(peer_id):
-		var _gone := net.remove_peer(peer_id)
+		var _gone: Array[GSNetIdentity] = net.remove_peer(peer_id)
 
 
 ## A name or a face that arrived after the player was seated (gs-platform admits AFTER the

@@ -238,9 +238,9 @@ func _test_walking() -> void:
 ## must be skipped, not pushed (each would count as a late input).
 func _test_a_lost_input() -> void:
 	_section("a lost input packet")
-	var buffer := _server_net.input_buffer_for(CLIENT_PEER)
-	var late_before := buffer.late_count
-	var duplicates_before := buffer.duplicate_count
+	var buffer: GSNetInput.Buffer = _server_net.input_buffer_for(CLIENT_PEER)
+	var late_before: int = buffer.late_count
+	var duplicates_before: int = buffer.duplicate_count
 	var turn := GSFpsCommand.new()
 	turn.yaw = 33.0
 	turn.move = Vector2(1, 0)
@@ -264,7 +264,7 @@ func _test_a_lost_input() -> void:
 	var missing := buffer.peek(lost_tick) == null
 
 	await _step()
-	var held := buffer.peek(lost_tick)
+	var held: GSNetInput = buffer.peek(lost_tick)
 	var move: GSFpsCommand = held.get("move") if held != null else null
 	_check(dropped == 1 and missing and move != null and absf(move.yaw - 33.0) < 0.5 and move.move.x > 0.5,
 		"a dropped input packet is recovered from the next packet's copies",
@@ -537,8 +537,8 @@ func _test_the_remote_workbench() -> void:
 	cnet.messages.seal()
 	var remote := swb.serve_remote(snet)
 	_check(started.ok and made.ok and remote != null and slink != null and clink != null, "the server's workbench serves the remote frame and the profile link")
-	snet.send_fn = func(_p: int, b: PackedByteArray, _d: int) -> void: var _r := cnet.receive(b, 1)
-	cnet.send_fn = func(_p: int, b: PackedByteArray, _d: int) -> void: var _r := snet.receive(b, CLIENT_PEER)
+	snet.send_fn = func(_p: int, b: PackedByteArray, _d: int) -> void: var _r: GSResult = cnet.receive(b, 1)
+	cnet.send_fn = func(_p: int, b: PackedByteArray, _d: int) -> void: var _r: GSResult = snet.receive(b, CLIENT_PEER)
 	var _s := snet.start()
 	var _c := cnet.start()
 	snet.add_peer(CLIENT_PEER)
