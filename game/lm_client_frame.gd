@@ -73,63 +73,6 @@ func mouse_drives_view() -> bool:
 	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 
 
-## The mouse turns the view: a [GSFpsSampler] is handed mouse motion by the client, in `_input` so
-## no Control can swallow it. While the command line is open the player's sampler is held aside.
-func _input(event: InputEvent) -> void:
-	var motion := event is InputEventMouseMotion
-	var finger := event is InputEventScreenTouch or event is InputEventScreenDrag
-	# gs-mobile's overlay forwards every touch itself, and the mouse Godot emulates from one would turn the view twice.
-	if touch != null and touch.takes(event):
-		return
-	# A wheel tick is a press and a release in one frame, so polling misses it; the sampler
-	# latches it (it can be bound to jump), but only if it is handed mouse buttons too.
-	if not (motion or finger or event is InputEventMouseButton) or _covered():
-		return
-
-	if motion and not mouse_drives_view():
-		return
-
-	var sampler: GSFpsSampler = _sampler if not _offline else (player.sampler if player != null else null)
-
-	if sampler != null:
-		sampler.handle_event(event)
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	# A click taking the pointer back, Tab and M are the platform's (GSGameClient).
-	var key := event as InputEventKey
-
-	if key == null or not key.pressed or key.echo or _command.visible:
-		return
-
-	if chat != null and chat.is_typing():
-		return
-
-	# Nothing below acts while the cover is up: no use, flashlight or command.
-	if _covered():
-		return
-
-	if key.is_action_pressed(USE_ACTION):
-		_act("use")
-		return
-
-	# Each a row of [LmBindings], matched by its action so a key moved on the Controls page
-	# moves what it does here. Enter is the command line's fixed second key; Escape no row holds.
-	if key.is_action(LmBindings.FLASHLIGHT):
-		_act("flashlight")
-	elif key.is_action(LmBindings.VIEW):
-		_toggle_view()
-	elif key.is_action(LmBindings.COMMAND) or key.keycode == KEY_ENTER:
-		_open_command()
-	elif key.keycode == KEY_ESCAPE:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		# And the settings: a released pointer with nothing to click was half a key. The
-		# menu sits deeper in the tree and normally hears Escape first; this is for an
-		# Escape it left alone.
-		if settings != null:
-			settings.open()
-
-
 ## The house's sounds. Without one (a broken catalogue) the house is silent, which is all.
 ## What the server says to play: connected, the click of a use is the server's to call, since
 ## only it knows whether E landed on something (offline `_act` clicks itself).
