@@ -70,35 +70,3 @@ func _register_net_vars() -> void:
 	var _meter := replicate(&"net_meter", GSNetVar.Type.FLOAT_RANGE).range_of(0.0, 1.0).bits(8).to_owner_only()
 	var _caught := replicate(&"net_caught", GSNetVar.Type.BOOL).to_owner_only()
 	replicate(&"net_warp", GSNetVar.Type.UINT).bits(4)
-
-
-func _net_apply_input(input: GSNetInput, _tick: int) -> void:
-	if _work != null:
-		_work.apply_input(self, input)
-
-
-func _net_simulate(tick: int, delta: float) -> void:
-	if _work != null:
-		_work.simulate(self, tick, delta)
-
-
-## What the simulation left this player as, onto the wire's columns, all in gs-sim. Ping, warps and whatever else only the server
-## decides stay as the snapshot said on a predicting client: its own copy differs (a predicted pad, a replay), and copying it
-## made the prediction disagree with every snapshot, a replay storm.
-func pull() -> void:
-	if player != null:
-		LmSeatWire.pull(self)
-
-
-## The server's answer, adopted wholesale. On the owner it is the rewind half of reconciliation and the predictor replays
-## every unacknowledged command on top. A predicted entity's node is not moved: the predictor reads the node as what the
-## client is showing. A teleport is a warp the interpolator must forget.
-func _net_state_applied(tick: int) -> void:
-	if player != null:
-		LmSeatWire.applied(self, tick)
-
-
-## Every frame on a remote player. Without this the interpolator's work sits in a property nothing reads.
-func _net_interpolated(_tick: int) -> void:
-	if player != null:
-		LmSeatWire.interpolated(self)
