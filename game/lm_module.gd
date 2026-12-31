@@ -439,11 +439,6 @@ func _build_vote(world: LmGame) -> void:
 				vote.forget_voter(StringName(str(session.userid))))
 
 
-func _game_tick(_tick: int, delta: float) -> void:
-	if vote != null:
-		vote.advance(delta)
-
-
 func _cmd_house(ctx: GSCmdContext) -> void:
 	var world := game as LmGame
 	var id := ctx.arg(0)
