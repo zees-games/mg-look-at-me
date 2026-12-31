@@ -101,7 +101,7 @@ func _the_witch_and_the_house_2(client: Node, me: LmPlayer, level: LmLevel, sink
 	_finished_section()
 
 
-## Dim bulbs gutter ([GSLampFlicker]): the night villa's failing lamps flicker, a bright room's do not,
+## Dim bulbs gutter: the night villa's failing lamps flicker, a bright room's do not,
 ## a room's own `flicker` wins, and a lights-fail room stays dark.
 func _test_flickering_lamps() -> void:
 	_section("dim lamps flicker")

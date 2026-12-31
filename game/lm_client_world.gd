@@ -78,7 +78,7 @@ var _events_shown: Dictionary = {}
 var _events_level := -1
 ## Room id -> seconds into its lamps' dying flicker.
 var _dying: Dictionary = {}
-## Seconds the lamps have been running, for their flicker ([GSLampFlicker]).
+## Seconds the lamps have been running, for their flicker.
 var _lamp_time := 0.0
 ## Her, at the far end of a corridor, for a moment (a "glimpse" event); and for how long.
 var _glimpse: Node3D = null

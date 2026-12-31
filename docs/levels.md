@@ -76,4 +76,4 @@ A subscribed pack can offer houses in solo: the entry's `scene` is the pack's `h
 
 ## Flickering lamps
 
-A room's lamps gutter with gs-lighting's `GSLampFlicker` (a pure function of time and the lamp's seed, so only the client runs it). A room's own `flicker` (0..1) sets how much; without one, a dim room (`light` 0 < l <= 0.2, `LmLevel.DIM_LIGHT`) flickers at 0.6. "Allow flashes" off keeps only the slow drift. A lights-fail event's dark rooms stay dark.
+A room's lamps gutter with gs-sim (`witches/draw.rs`: a pure function of time and the lamp's seed, so only the client runs it). A room's own `flicker` (0..1) sets how much; without one, a dim room (`light` 0 < l <= 0.2, `LmLevel.DIM_LIGHT`) flickers at 0.6. "Allow flashes" off keeps only the slow drift. A lights-fail event's dark rooms stay dark.

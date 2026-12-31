@@ -721,7 +721,7 @@ func set_room_light(room_id: String, fraction: float) -> void:
 
 
 ## How much a room's lamps flicker, 0..1: the room's own `flicker` if it has one, else a dim bulb
-## (`light` at or under [constant DIM_LIGHT]) gutters. A client's; see [GSLampFlicker].
+## (`light` at or under [constant DIM_LIGHT]) gutters. A client's; gs-sim draws it.
 static func lamp_flicker_amount(room_doc: Dictionary) -> float:
 	if room_doc.has("flicker"):
 		return clampf(float(room_doc["flicker"]), 0.0, 1.0)

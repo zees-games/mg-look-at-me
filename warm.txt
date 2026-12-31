@@ -191,7 +191,6 @@ addons/gs_game/runtime/gs_game_workbench_auth.gd
 addons/gs_game/runtime/gs_game_workbench_remote_client.gd
 addons/gs_input/core/gs_input_map.gd
 addons/gs_input/core/gs_input_text.gd
-addons/gs_lighting/runtime/gs_lamp_flicker.gd
 addons/gs_map/bsp/gs_map_bsp_mesh.gd
 addons/gs_map/bsp/gs_map_drawn_world.gd
 addons/gs_map/bsp/gs_map_entities.gd

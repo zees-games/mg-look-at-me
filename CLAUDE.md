@@ -15,7 +15,7 @@ game/
   lm_player.gd   a CharacterBody3D with gs-player-controller's first person, EXTERNAL drive; holds/opened/used/taken; the meter; the crown
   lm_rows.gd     everybody's movement tick as one native loop (gs-player-controller's roster rows)
   lm_game.gd     the house: every level in rows of eight, join/leave, interact, events (fire_events), exposure, caught, exits, /r and /l, winners
-  lm_client.gd   one player: offline it owns the house, connected it predicts its own player; the dark, the flashlight (gs-flashlight), failing lamps (gs-lighting's GSLampFlicker), first/third person, witches with a sight fan, the HUD, a / command line
+  lm_client.gd   one player: offline it owns the house, connected it predicts its own player; the dark, the flashlight (gs-flashlight), failing lamps (run by gs-sim's witch drawing), first/third person, witches with a sight fan, the HUD, a / command line
   lm_module.gd   the GSGameModule: predicted netcode, progress keyed by account uid, lm_status / lm_send / lm_winners, /commands in chat
   lm_services.gd chat (all, admin, whisper) and voice for everybody across the house
   lm_server.gd   what scenes/lm_server.tscn runs: the house, drawing nothing
