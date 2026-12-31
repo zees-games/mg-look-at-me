@@ -125,5 +125,6 @@ static func voice_format() -> GSVoiceConfig:
 
 ## Where a peer's player is. The router asks gs-sim, which comes here only when a mod overrides this.
 # native-twin: GSSimLookAtMeVoice.stands
+@warning_ignore("native_method_override")
 func _position_of(peer_id: int) -> Vector3:
 	return ear.stands(peer_id) if ear != null else Vector3.ZERO

@@ -341,6 +341,7 @@ func _wire_voice() -> void:
 
 
 ## A chat line: the house's when it is one of its commands, the chat router's otherwise.
+@warning_ignore("native_method_override")
 func _on_say_requested(peer_id: int, channel_id: StringName, text: String) -> void:
 	var key: StringName = bridge.call("key_of_peer", peer_id)
 
