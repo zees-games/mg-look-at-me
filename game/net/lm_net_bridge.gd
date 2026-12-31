@@ -75,8 +75,6 @@ static func session_key(session_id: int) -> StringName:
 	return StringName("s%d" % session_id)
 
 
-
-
 func add_player(peer_id: int, session_id: int, display_name: String) -> GSResult:
 	if net == null or not net.is_server:
 		return GSResult.fail(GSError.CODE_FORBIDDEN, "Only the server adds players.")
@@ -237,49 +235,6 @@ func _send_house(peer_id: int) -> void:
 	_pump_house(peer_id)
 
 
-## Sends the peer's next LEVELs while what it has not acknowledged stays under
-## [constant LEVEL_WINDOW] (one always goes when nothing is outstanding); after the last, what
-## was held.
-func _pump_house(peer_id: int) -> void:
-	var out: Dictionary = _house_out.get(peer_id, {})
-
-	if out.is_empty():
-		return
-
-	var wires: Array = out["wires"]
-	var outstanding := 0
-
-	for i in range(int(out["acked"]), int(out["sent"])):
-		outstanding += (wires[i] as PackedByteArray).size()
-
-	while int(out["sent"]) < wires.size():
-		var wire: PackedByteArray = wires[int(out["sent"])]
-
-		if int(out["sent"]) > int(out["acked"]) and outstanding + wire.size() > LEVEL_WINDOW:
-			return
-
-		_emit(peer_id, LmEvent.new(LmEvents.Kind.LEVEL, wire))
-		outstanding += wire.size()
-		out["sent"] = int(out["sent"]) + 1
-
-	_house_out.erase(peer_id)
-
-	for told: Array in out["held"]:
-		_tell(peer_id, int(told[0]), told[1])
-
-
-## A client's LEVELS ack: how many of the HELLO numbered `serial` it holds. An ack for an older
-## house, or a count it was never sent, moves nothing.
-func _on_levels_ack(peer_id: int, args: Dictionary) -> void:
-	var out: Dictionary = _house_out.get(peer_id, {})
-
-	if out.is_empty() or int(args.get("serial", -1)) != int(out["serial"]):
-		return
-
-	out["acked"] = clampi(int(args.get("got", 0)), int(out["acked"]), int(out["sent"]))
-	_pump_house(peer_id)
-
-
 ## How a peer's house is going, for describe(): {} when none is in flight.
 func house_progress(peer_id: int) -> Dictionary:
 	var out: Dictionary = _house_out.get(peer_id, {})
@@ -315,45 +270,6 @@ static func _avatar_wire(avatar: GSAvatar) -> Dictionary:
 
 	var doc := avatar.to_dict()
 	return doc if JSON.stringify(doc).length() <= AVATAR_BYTES else {}
-
-
-func _on_request(message: GSNetMessage) -> void:
-	var ask := message as LmRequest
-
-	if ask == null or net == null or not net.is_server:
-		return
-
-	var peer_id := ask.sender_peer_id
-
-	match ask.kind:
-		LmEvents.Ask.READY:
-			_admit(peer_id)
-		LmEvents.Ask.LEVELS:
-			_on_levels_ack(peer_id, LmEvents.read_json(ask.reader()))
-		LmEvents.Ask.ACT:
-			var key: StringName = _key_of_peer.get(peer_id, &"")
-
-			if key == &"":
-				return
-
-			var args := LmEvents.read_json(ask.reader())
-
-			match str(args.get("action", "")):
-				"use":
-					# The click offline is "E landed on something" (any answer); the server is
-					# the one who knows, so it tells the presser.
-					if game.interact(key) != "":
-						_tell(peer_id, LmEvents.Kind.SOUND, {"id": "click"})
-				"flashlight":
-					game.set_flashlight(key, bool(args.get("on", true)))
-				"spook":
-					var _applied := game.spook(key, float(args.get("amount", 0.0)))
-				"command":
-					var reply := game.command(key, str(args.get("text", "")))
-					_tell(peer_id, LmEvents.Kind.SAY, {"text": reply if reply != "" else "Nothing called that"})
-					_send_progress(key)
-				"say":
-					say_requested.emit(peer_id, StringName(str(args.get("channel", "all"))), str(args.get("text", "")))
 
 
 func describe() -> Dictionary:

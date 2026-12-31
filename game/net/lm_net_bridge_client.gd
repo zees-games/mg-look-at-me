@@ -155,8 +155,13 @@ func _on_event(message: GSNetMessage) -> void:
 	if event == null or game == null or net == null or net.is_server:
 		return
 
-	var data := LmEvents.read_level(event.reader()) if event.kind == LmEvents.Kind.LEVEL \
-		else LmEvents.read_json(event.reader())
+	# PROGRESS, SAY, CHAT and SOUND never get this far unless a subclass takes the event: `_on_told` is native.
+	var data := {}
+
+	if event.kind == LmEvents.Kind.LEVEL:
+		data = LmEvents.read_level(event.reader())
+	elif event.kind < LmEvents.Kind.PROGRESS:
+		data = LmEvents.read_json(event.reader())
 
 	match event.kind:
 		LmEvents.Kind.HELLO:
@@ -210,17 +215,8 @@ func _on_event(message: GSNetMessage) -> void:
 				net.registry.unregister(behaviour.identity.net_id)
 
 			game.leave(key)
-		LmEvents.Kind.PROGRESS:
-			_apply_progress(data)
-		LmEvents.Kind.SAY:
-			if bool(data.get("notice", false)):
-				notice_received.emit(str(data.get("text", "")))
-			else:
-				said.emit(str(data.get("text", "")))
-		LmEvents.Kind.CHAT:
-			chat_received.emit(data)
-		LmEvents.Kind.SOUND:
-			sound_received.emit(StringName(str(data.get("id", ""))))
+		_:
+			_on_told(event)
 
 
 func _apply_join(data: Dictionary) -> void:
@@ -263,34 +259,3 @@ static func _avatar_from_wire(key: StringName, wire: Variant) -> GSAvatar:
 			return built.value
 
 	return LmAvatars.stock_avatar(key)
-
-
-## The owner's own progress: what to show, and the doors its prediction must walk through.
-func _apply_progress(data: Dictionary) -> void:
-	var player: LmPlayer = game.players.get(local_key, null)
-
-	if player == null:
-		return
-
-	player.level = int(data.get("level", player.level))
-	player.best = int(data.get("best", player.best))
-	player.won = bool(data.get("won", player.won))
-	player.holds.assign(data.get("holds", []))
-	player.opened = _set_of(data.get("opened", []))
-	player.used = _set_of(data.get("used", []))
-	player.taken = _set_of(data.get("taken", []))
-	player.fired = _set_of(data.get("fired", []))
-	game._apply_doors(player)
-	progress_received.emit(data)
-
-
-static func _set_of(list: Variant) -> Dictionary:
-	var out := {}
-
-	if list is Array:
-		for id: Variant in list:
-			out[str(id)] = true
-
-	return out
-
-
