@@ -332,31 +332,6 @@ func _send_progress(key: StringName) -> void:
 
 
 
-func server_tick(tick: int) -> void:
-	if LmSeatWire.net != null:
-		LmSeatWire.net.server_tick(self, tick)
-
-
-func ensure_game_ticked(tick: int) -> void:
-	if LmSeatWire.net != null:
-		LmSeatWire.net.ensure_ticked(self, tick)
-
-
-func receive_input(peer_id: int, payload: PackedByteArray) -> GSResult:
-	if LmSeatWire.net == null:
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "No native match code.")
-
-	return LmSeatWire.net.receive_input(net, _key_of_peer, peer_id, payload, ACK_BYTES)
-
-
-func receive_request(peer_id: int, payload: PackedByteArray) -> GSResult:
-	return net.receive(payload, peer_id) if net != null else GSResult.fail(GSError.CODE_STATE, "No manager.")
-
-
-func receive_event(payload: PackedByteArray) -> GSResult:
-	return net.receive(payload, 1) if net != null else GSResult.fail(GSError.CODE_STATE, "No manager.")
-
-
 func _on_request(message: GSNetMessage) -> void:
 	var ask := message as LmRequest
 
@@ -435,21 +410,6 @@ func _emit(peer_id: int, event: LmEvent) -> void:
 
 func send_chat(peer_id: int, wire: Dictionary) -> void:
 	_tell(peer_id, LmEvents.Kind.CHAT, wire)
-
-
-func receive_voice(peer_id: int, payload: PackedByteArray) -> GSResult:
-	if net != null and net.is_server:
-		if voice_relay_fn.is_valid():
-			voice_relay_fn.call(peer_id, payload)
-	else:
-		voice_arrived.emit(payload)
-
-	return GSResult.success(true)
-
-
-func send_voice_up(payload: PackedByteArray) -> void:
-	if link != null:
-		link.send_voice(1, payload)
 
 
 func describe() -> Dictionary:

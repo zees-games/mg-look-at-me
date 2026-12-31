@@ -1,9 +1,18 @@
-extends GSGameNetIo
+extends GSSimLmBridge
+
+const _io_result := GSResult
+var net: GSNetManager = null
+var link: Node = null
+var rtt_source: Callable = Callable()
+var _lm_net: Object = LmSeatWire.net
+
 
 ## The bridge's state and the client half: asking the server, applying what it sends.
 
 
 
+const Movement := GSFpsNetSync
+const FpsCommand := GSFpsCommand
 const LmEvent := preload("lm_event.gd")
 const LmEvents := preload("lm_events.gd")
 const LmNetCommand := preload("lm_net_command.gd")
@@ -145,12 +154,6 @@ func _ask(kind: int, data: Dictionary) -> void:
 		return
 
 	net.send(LmRequest.new(kind, LmEvents.write_json(data)), 1)
-
-
-## One tick on a connected client: the command into the history, predicted, and sent.
-func client_tick(tick: int, command: GSFpsCommand) -> void:
-	if LmSeatWire.net != null:
-		LmSeatWire.net.client_tick(self, tick, command if command != null else GSFpsCommand.new(), INPUT_COPIES)
 
 
 func _on_event(message: GSNetMessage) -> void:
