@@ -148,7 +148,7 @@ func _game_load() -> GSResult:
 		_harm_gate.follow(self)
 		world.harm_gate = Callable(_harm_gate, &"allows")
 
-	_wire_voice(world)
+	_wire_voice()
 
 	_add_commands(world)
 
@@ -330,14 +330,14 @@ func _game_unload() -> void:
 ## Voice's server side beyond what gs-game binds (sv_voice_enable, _mode and the proximity
 ## cvars, which [LmServices] gave this game's defaults): the witches hearing a talker.
 ## The look-to-gag switches are registered by gs-game's module.
-func _wire_voice(world: LmGame) -> void:
+func _wire_voice() -> void:
+	var ear: RefCounted = services.get("ear") if services != null else null
 	var router: Object = services.get("voice") if services != null else null
 
-	if router != null and router.has_signal(&"speech_relayed"):
+	if router != null and ear != null and router.has_signal(&"speech_relayed"):
 		# The router counts a packet it relayed, so a muted or rate-limited speaker is no
-		# sound; the key is looked up here because the router knows peers and the house keys.
-		router.connect(&"speech_relayed", func(speaker: int, _listeners: int) -> void:
-			world.hear_voice(bridge.call("key_of_peer", speaker)))
+		# sound.
+		router.connect(&"speech_relayed", Callable(ear, &"heard"))
 
 
 ## A chat line: the house's when it is one of its commands, the chat router's otherwise.

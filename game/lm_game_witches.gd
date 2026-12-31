@@ -121,12 +121,11 @@ func witch_pose_for(player: LmPlayer, level: LmLevel, index: int, seconds: float
 
 
 ## Somebody's voice went out: a witch near them hears it for a moment. Server only, and cheap:
-## one float, read by the noise the witches already perceive.
+## one float, read by the noise the witches already perceive. A relayed packet comes here only when a mod overrides this.
+# native-twin: GSSimLookAtMeTick.voice_heard
 func hear_voice(key: StringName) -> void:
-	var talker: LmPlayer = players.get(key, null)
-
-	if talker != null and config.witch_hear_voice:
-		talker.voice_left = config.witch_voice_seconds
+	if _ticker != null:
+		_ticker.voice_heard(self, key)
 
 
 ## How far off a witch hears [param player] right now, in metres: footsteps scaled by speed,

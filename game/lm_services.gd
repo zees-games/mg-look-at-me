@@ -23,6 +23,9 @@ const PROXIMITY_MIN := 2.0
 ## A wall between two players leaves this much of the voice (sv_voice_proximity_occlusion_gain).
 const OCCLUSION_GAIN := 0.3
 
+## What the router asks for each packet, in gs-sim: where a peer stands, a wall between two, a talker the witches hear.
+var ear: RefCounted = GSNativeHooks.make(&"GSSimLookAtMeVoice", "voices have no place and no witch hears them")
+
 
 func _services_name() -> String:
 	return "lookatme"
@@ -90,20 +93,18 @@ func setup(p_server: GSServer, p_game: Object, p_link: Object) -> GSResult:
 
 
 ## Proximity on, a wall in the way on. The occluder asks the house's physics once per listener
-## already inside the radius ([method GSVoiceProximity.ray_occluder]), on the world layer only:
-## a body is never a wall to a voice.
+## already inside the radius, on the world layer only: a body is never a wall to a voice.
 func configure_voice(router: Object) -> void:
 	router.set("proximity_range", PROXIMITY_RANGE)
 	router.set("proximity_min_distance", PROXIMITY_MIN)
 	router.set("proximity_falloff", GSVoiceProximity.Falloff.INVERSE)
 	router.set("proximity_occlusion", true)
 	router.set("occlusion_gain", OCCLUSION_GAIN)
-	router.set("occlusion_fn", GSVoiceProximity.ray_occluder(_space, LmGame.LAYER_WORLD))
 
-
-func _space() -> Variant:
-	var world := game as LmGame
-	return world.get_world_3d().direct_space_state if world != null and world.is_inside_tree() else null
+	if ear != null:
+		ear.follow(self, LmGame.LAYER_WORLD)
+		router.set("position_fn", Callable(ear, &"position"))
+		router.set("occlusion_fn", Callable(ear, &"between"))
 
 
 ## The voice format both ends must agree on exactly: the client's voice manager reads this too.
@@ -122,17 +123,7 @@ static func voice_format() -> GSVoiceConfig:
 	return config
 
 
-## Where a peer's player is.
+## Where a peer's player is. The router asks gs-sim, which comes here only when a mod overrides this.
+# native-twin: GSSimLookAtMeVoice.stands
 func _position_of(peer_id: int) -> Vector3:
-	var world := game as LmGame
-	var key: StringName = bridge_key(peer_id)
-
-	if world == null or key == &"":
-		return Vector3.ZERO
-
-	var player: Node3D = world.players.get(key, null)
-	return player.global_position if player != null else Vector3.ZERO
-
-
-func bridge_key(peer_id: int) -> StringName:
-	return link.get("bridge").call("key_of_peer", peer_id) if link != null and link.get("bridge") != null else &""
+	return ear.stands(peer_id) if ear != null else Vector3.ZERO
