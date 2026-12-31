@@ -60,7 +60,6 @@ var _focus: Marker3D = null
 var _client_frame: Object = _make_client_frame()
 
 
-static var _who: RefCounted = GSNativeHooks.make(&"GSSimSides", "the camera fades no other player's body")
 
 
 static func _make_client_frame() -> Object:
@@ -241,15 +240,9 @@ func _hold_names(level: LmLevel) -> PackedStringArray:
 func _make_fade() -> GSCameraFade:
 	_fade = GSCameraFade.new()
 	_fade.name = "Fade"
-	_fade.bodies_fn = _other_players
+	_fade.bodies_fn = GSSimSides.fade_bodies.bind(self)
 	camera.add_child(_fade)
 	return _fade
-
-
-## Everybody else in the house, for the camera fade: hidden at the lens, faded between the
-## third-person camera and you.
-func _other_players() -> Array:
-	return _who.others(game.players, player) if _who != null else []
 
 
 ## Witch [param index] of [param level], made the first time she is drawn.
