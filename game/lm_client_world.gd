@@ -338,22 +338,6 @@ func _spook(amount: float) -> void:
 		bridge.ask_act("spook", {"amount": amount})
 
 
-## What the scare director is told each frame: the eye, the view, the meter, and a ray for room.
-func scare_view_state() -> Dictionary:
-	return {
-		"meter": player.meter, "level": player.level, "who": hash(String(local_key)),
-		"eye": camera.global_position, "feet": player.global_position, "forward": -camera.global_basis.z,
-		"caught": player.caught_left > 0.0, "clear": _open_ahead,
-	}
-
-
-## How far from [param from] along [param dir] is open, up to [param reach]: a wall or a shut door ends it.
-func _open_ahead(from: Vector3, dir: Vector3, reach: float) -> float:
-	var query := PhysicsRayQueryParameters3D.create(from, from + dir * reach, LmGame.LAYER_WORLD)
-	var hit := camera.get_world_3d().direct_space_state.intersect_ray(query)
-	return reach if hit.is_empty() else from.distance_to(hit["position"] as Vector3)
-
-
 func _forget_witches() -> void:
 	if audio != null:
 		audio.forget_witches()

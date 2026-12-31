@@ -9,12 +9,6 @@ const LmConfig := preload("lm_config.gd")
 const LmFigure := preload("lm_figure.gd")
 const LmAvatars := preload("lm_avatars.gd")
 
-const ROSTER_WALK := "res://addons/gs_player_controller/fp/nodes/gs_fps_roster_walk.gd"
-
-## gs-player-controller's roster walk (its API 79), one for all players, while `native_walk` is on. Null on an older addon.
-static var walk: RefCounted = null
-static var _walk_looked := false
-
 const EYE_HEIGHT := 1.6
 
 var player_key: StringName = &""
@@ -28,7 +22,7 @@ var figure: LmFigure = null
 ## The level they are on (1-based), the highest they have reached, and whether they have
 ## finished the last one.
 var level: int = 1
-## The player's level when it has lifts (set by [LmGame]); see [method carry_lift].
+## The player's level when it has lifts (set by [LmGame]); gs-sim rides it before every move.
 var lift_level: Node3D = null
 var best: int = 1
 var won: bool = false
@@ -110,63 +104,8 @@ static func tunables_for(config: LmConfig) -> GSFpsTunables:
 	return t
 
 
-## Rides a lift: before the move on every end that simulates this player, the car is posed for this tick and
-## anyone standing on it goes with it ([GSFpsLiftCycle]; the motor does not carry riders). [member lift_level] is the
-## level when it has lifts, else null.
-# native-twin: GSSimLookAtMeLook.lift
-func carry_lift(tick: int) -> void:
-	if lift_level != null and _lifter != null:
-		_lifter.lift(self, lift_level, tick, tick_rate)
-
-
-func simulate(tick: int, delta: float) -> void:
-	if not before_tick(tick, delta):
-		return
-
-	step_controller(tick, delta)
-	global_position = controller.state.position
-
-
-## What comes before the controller's tick: the command and the lift. False when this body does not move this tick.
-# hot-script: the game's own key sampling, load gate and lift, as simulate did it
-func before_tick(tick: int, delta: float) -> bool:
-	# The world calls this by name, so a body the load gate froze is skipped here.
-	if is_inside_tree() and not can_process():
-		return false
-
-	# Offline the keys; on a server, whatever the bridge last applied from this player's input.
-	# Settling under the cover runs the body with its input off: it falls and lands, no keys.
-	if sampler != null:
-		var gate := GSLoadGate.of(self) if is_inside_tree() else null
-		controller.apply_command(sampler.sample(delta) if gate == null or gate.is_open() else GSFpsCommand.new())
-
-	carry_lift(tick)
-	return true
-
-
-## The controller's tick on the server: through [member walk] when the addon has it. A client's replay calls the controller.
-func step_controller(tick: int, delta: float) -> void:
-	var walking := config != null and config.native_walk
-	if walking and not _walk_looked:
-		_walk_looked = true
-		if ResourceLoader.exists(ROSTER_WALK):
-			walk = (load(ROSTER_WALK) as GDScript).new()
-	if walk == null or not walking:
-		controller.simulate_tick(tick, delta)
-		return
-	var _walked: bool = walk.call(&"tick", controller, tick, delta)  # perf-lint: allow dynamic_call an addon script older pins lack
-
-
 func eye_position() -> Vector3:
 	return controller.state.position + Vector3(0.0, EYE_HEIGHT * (0.6 if is_crouching() else 1.0), 0.0)
-
-
-## Where the eye is DRAWN this frame, for this machine's own player: between its last two ticks
-## ([method GSFpsController.render_state]), so the camera does not step at tick rate. [method eye_position]
-## is the simulation's. A connected client hands the controller its `render_clock`; a mirror has no second tick.
-func drawn_eye_position() -> Vector3:
-	var drawn := controller.render_state()
-	return drawn.position + Vector3(0.0, EYE_HEIGHT * (0.6 if drawn.crouch_fraction > 0.5 else 1.0), 0.0)
 
 
 func look_direction() -> Vector3:
@@ -190,16 +129,6 @@ func place_at(at: Vector3, yaw_degrees: float) -> void:
 
 	if sampler != null:
 		sampler.look_at_angles(yaw_degrees, 0.0)
-
-
-## The doors this player passes through: their own body plus every door they opened.
-func set_open_doors(rids: Array[RID]) -> void:
-	if controller == null or controller.body == null:
-		return
-
-	var list: Array[RID] = [get_rid()]
-	list.append_array(rids)
-	controller.body.exclude = list
 
 
 ## A fresh go at a level: nothing held, nothing opened.
@@ -228,7 +157,7 @@ func set_avatar(next: GSAvatar) -> void:
 		figure = null
 
 
-## gs-sim's lift ride, for [method carry_lift].
+## gs-sim's lift ride, taken before every move by gs-sim's step (`GSSimLookAtMeLook.lift`).
 var _lifter: RefCounted = GSNativeHooks.make(&"GSSimLookAtMeLook", "lifts leave their riders behind")
 ## gs-sim's drawing of one person, for [method present_body].
 var _drawer: RefCounted = GSNativeHooks.make(&"GSSimWitchPeople", "nobody is drawn")
@@ -238,8 +167,7 @@ var crown: Label3D = null
 
 
 ## What somebody else sees: one of the family's people in this player's avatar, and a crown over a winner.
-## [param simulated_here] draws the body between ticks, as the camera is (see
-## [method drawn_eye_position]); only for this machine's own player. The client's frame draws everybody in one
+## [param simulated_here] draws the body between ticks, as the camera is; only for this machine's own player. The client's frame draws everybody in one
 ## call of its own; a script that overrides this is asked there instead.
 func present_body(own_view: bool, simulated_here: bool = false, _batch: GSHumanoidFigureBatch = null) -> void:
 	if _drawer == null:

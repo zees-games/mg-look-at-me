@@ -271,12 +271,6 @@ static func _limit_master() -> void:
 	AudioServer.add_bus_effect(0, limiter)
 
 
-## Where the ears are, once a frame: the camera.
-func listen_from(at: Vector3) -> void:
-	if manager != null:
-		manager.listener_position = at
-
-
 ## Plays catalogue [param id] as the server asked (`LmEvents.Kind.SOUND`). An id the catalogue
 ## does not have is refused, never guessed at.
 func play(id: StringName) -> bool:

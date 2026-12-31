@@ -33,20 +33,6 @@ var _lunge: Dictionary = {}
 var _native: RefCounted = GSNativeHooks.make(&"GSSimWitchScareView", "no scare is drawn")
 
 
-## One tick: ask the director, show what it says, keep the figures as the director has them.
-func present(delta: float, view: Dictionary) -> Array[Dictionary]:
-	var events := director.tick(delta, view)
-	var eye: Vector3 = view["eye"]
-
-	for event in events:
-		_on_event(event, eye)
-
-	if _native != null:
-		_native.call(&"present", self, delta, eye, view["forward"])  # perf-lint: allow dynamic_call the library is optional
-
-	return events
-
-
 func _on_event(event: Dictionary, eye: Vector3) -> void:
 	GSLog.debug(CHANNEL, "a scare event", {"kind": String(event["kind"])})
 	match StringName(event["kind"]):

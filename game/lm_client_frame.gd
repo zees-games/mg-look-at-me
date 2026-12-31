@@ -63,16 +63,6 @@ func _say(text: String, seconds: float = 2.5) -> void:
 
 
 
-
-## Whether mouse motion turns the view now: only while the pointer is captured, so a pointer
-## freed for the menu, the command line or a browser tab not yet clicked moves a cursor and
-## not the head.
-func mouse_drives_view() -> bool:
-	if mouse_capture_override != null:
-		return bool(mouse_capture_override)
-	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-
-
 ## The house's sounds. Without one (a broken catalogue) the house is silent, which is all.
 ## What the server says to play: connected, the click of a use is the server's to call, since
 ## only it knows whether E landed on something (offline `_act` clicks itself).

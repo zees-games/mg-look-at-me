@@ -1,7 +1,7 @@
 extends RefCounted
 
 ## The players' movement tick as one native loop: gs-player-controller's roster rows (its API 88), one row a player.
-## The game prepares every player ([method LmPlayer.before_tick]), calls [method tick] once, then does its own work on each.
+## gs-sim prepares every player, moves them all in one call and then does the game's work on each (`GSSimLmGame.step`).
 ## [method ready] is false on an older addon or without the native class: the game then ticks each player itself.
 
 const LmPlayer := preload("lm_player.gd")
@@ -23,7 +23,7 @@ func reseat() -> void:
 	_stale = true
 
 
-## Whether [method tick] may run for [param players] now.
+## Whether the rows may move everybody for [param players] now.
 # hot-script: one question to the addon a tick, no loop over players
 func ready(players: Dictionary) -> bool:  # perf-lint: allow untyped_array the game's own table
 	if _rows == null:
@@ -45,10 +45,3 @@ func _seat(players: Dictionary) -> void:  # perf-lint: allow untyped_array the g
 		controllers.append(player.controller)
 		nodes.append(player)
 	_rows.call(&"set_rows", controllers, nodes)  # perf-lint: allow dynamic_call an addon script older pins lack; once per join
-
-
-## Moves everybody [param on] names, one byte a player in the dictionary's order, and stands their bodies on their feet.
-# hot-script: one call for everybody; the walk is GSSimRosterLanes.run
-func tick(tick_number: int, delta: float, on: PackedByteArray) -> void:
-	_rows.set(&"on", on)  # perf-lint: allow dynamic_call one column for everybody, once a tick
-	var _due: PackedInt64Array = _rows.call(&"tick", tick_number, delta)  # perf-lint: allow dynamic_call an addon script older pins lack; once a tick
