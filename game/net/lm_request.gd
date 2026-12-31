@@ -26,25 +26,12 @@ func _type_name() -> StringName:
 	return NAME
 
 
-const _kind_limit := 3
-
-
-func _validate() -> GSResult:
-	if kind < 0 or kind >= LmEvents.Ask.size():
-		return GSResult.fail(GSError.CODE_INVALID, "Unknown request kind %d." % kind)
-
-	return GSResult.success(true)
-
+const _kind_limit := LmEvents.Ask.size()
 
 ## Whether every [enum LmEvents.Ask] fits in [constant KIND_BITS]. What a check reads: the writer
 ## masks a value to its field, so a kind past it goes out as a smaller one and nothing errors.
 static func fits() -> bool:
 	return int(LmEvents.Ask.values().max()) < (1 << KIND_BITS)
-
-
-func reader() -> GSNetReader:
-	return GSNetReader.new(body)
-
 
 func _to_string() -> String:
 	return "LmRequest(%s, %d bytes)" % [LmEvents.ask_name(kind), body.size()]
