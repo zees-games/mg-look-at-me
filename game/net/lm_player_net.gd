@@ -42,31 +42,3 @@ var last_state_tick: int = -1
 ## Both halves of a tick, a peer's command and the step, in gs-sim. The server and the predictor call it directly; the two
 ## methods below are for a script that calls or extends them.
 var _work: RefCounted = LmSeatWire.player_work
-
-
-func _register_net_vars() -> void:
-	use_net_work(_work, "lm_player_net.gd")
-	GSNativeHooks.moved(self, GSNativeHooks.stock(self, "lm_player_net.gd"), MOVED, "player snapshots", "pull, _net_state_applied or _net_interpolated")
-
-	for spec in GSFpsNetSync.state_specs():
-		var declaration := replicate(spec["property"], GSNetVar.Type[spec["type"]])
-
-		if int(spec["bits"]) > 0:
-			declaration.bits(int(spec["bits"]))
-		if bool(spec["interpolated"]):
-			declaration.interpolated()
-		if spec["property"] == &"net_crouch":
-			declaration.range_of(0.0, 1.0)
-
-	# Owner-only jump timers, appended after the movement specs (declaration order is wire order).
-	# Guarded: a shell without API 10 has no GSFpsNetSync.rewind_specs().
-	if GSAddonApi.build_level("gs_player_controller") >= 10:
-		for spec in GSFpsNetSync.rewind_specs():
-			var _timers := replicate(spec["property"], GSNetVar.Type[spec["type"]]).bits(int(spec["bits"])).to_owner_only()
-
-	replicate(&"net_level", GSNetVar.Type.UINT).bits(7)
-	replicate(&"net_flashlight", GSNetVar.Type.BOOL)
-	replicate(&"net_won", GSNetVar.Type.BOOL)
-	var _meter := replicate(&"net_meter", GSNetVar.Type.FLOAT_RANGE).range_of(0.0, 1.0).bits(8).to_owner_only()
-	var _caught := replicate(&"net_caught", GSNetVar.Type.BOOL).to_owner_only()
-	replicate(&"net_warp", GSNetVar.Type.UINT).bits(4)
