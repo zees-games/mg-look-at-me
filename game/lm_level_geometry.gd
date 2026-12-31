@@ -36,9 +36,6 @@ const DOOR_WIDTH := 1.5
 ## A door's "side" as the way it faces, out of the room it is entered from.
 const SIDE_NORMALS := {"n": Vector3(0, 0, -1), "s": Vector3(0, 0, 1), "w": Vector3(-1, 0, 0), "e": Vector3(1, 0, 0)}
 
-## How close to a teleport door's face (metres) a player is taken through it.
-const WARP_REACH := 0.75
-
 const DOOR_HEIGHT := 2.3
 
 
@@ -99,6 +96,10 @@ var furnished: bool = true
 
 
 var _materials: Dictionary = {}
+
+
+## gs-sim's answers to where somebody is on this level and where its lifts are.
+var _play: RefCounted = GSNativeHooks.make(&"GSSimLookAtMePlay", "nobody is in a room and no lift moves")
 
 
 ## Seconds a door a witch opened stays open after she leaves the doorway, before it closes.
@@ -246,74 +247,22 @@ func spawn_point(slot: int) -> Vector3:
 ## The room [param local] is in, or "". Each room owns the height from a little under its floor
 ## to a little under the floor above its top, so floors one over the other never both claim a
 ## point, and a body standing on a floor (or a point on it) is in that floor's room.
+# native-twin: GSSimLookAtMePlay.room_at
 func room_at(local: Vector3) -> String:
-	var high := storey()
-
-	for room_id: String in rooms:
-		var room: Dictionary = rooms[room_id]
-
-		if not (room["rect"] as Rect2).grow(0.05).has_point(Vector2(local.x, local.z)):
-			continue
-
-		if in_world():
-			# A converted map's floors are not a storey apart: a room owns its own floor's height
-			# and two metres over it, a stairwell from its foot to over its head.
-			var y := float(room["doc"].get("y", 0.0))
-			var top := float(room["doc"].get("y2", y))
-
-			if local.y >= y - 1.0 and local.y < top + 2.0:
-				return room_id
-
-			continue
-
-		var base := float(room["floor"]) * high
-
-		if local.y >= base - 0.9 and local.y < base + float(room["floors"]) * high - 0.9:
-			return room_id
-
-	return ""
+	return _play.room_at(self, local)
 
 
 ## Whether [param local] is through the exit doorway and out of the house.
+# native-twin: GSSimLookAtMePlay.is_out
 func is_out(local: Vector3) -> bool:
-	var exit: Dictionary = doors.get("exit", {})
-
-	if exit.is_empty():
-		return false
-
-	var past: float = (local - (exit["centre"] as Vector3)).dot(exit["normal"])
-
-	# A converted map's rooms do not fill it, so "in no room" is not "out": out of the way out.
-	if in_world():
-		var flat := Vector2(local.x - exit["centre"].x, local.z - exit["centre"].z)
-		return past > 0.6 and flat.length() <= 3.0 and room_at(local) == ""
-
-	# Under the ground is never out, even in a wall between cellar rooms.
-	return past > 0.6 and local.y > (exit["centre"] as Vector3).y - 0.9 and room_at(local) == ""
+	return _play.is_out(self, local)
 
 
 ## Where a player at [param local] who has opened [param opened] (door id -> true) is taken: a
 ## teleport door's other end, stepped out of ({"at", "yaw"} local), or {} where there is none.
+# native-twin: GSSimLookAtMePlay.warp_at
 func warp_at(local: Vector3, opened: Dictionary) -> Dictionary:
-	for door_id: String in opened:
-		var door: Dictionary = doors.get(door_id, {})
-
-		if not door.has("far"):
-			continue
-
-		for end: int in 2:
-			var centre: Vector3 = door["centre"] if end == 0 else door["far"]
-			var normal: Vector3 = door["normal"] if end == 0 else door["far_normal"]
-			var to: Vector3 = door["far"] if end == 0 else door["centre"]
-			var to_normal: Vector3 = door["far_normal"] if end == 0 else door["normal"]
-			var off := local - centre
-			var across := off - normal * off.dot(normal)
-
-			if off.dot(normal) > -WARP_REACH and off.dot(normal) < 0.5 and Vector2(across.x, across.z).length() < 0.6 and absf(off.y) < 1.5:
-				var out := to - to_normal * (WARP_REACH + 0.6)
-				return {"at": out + Vector3(0, 0.05, 0), "yaw": rad_to_deg(atan2(to_normal.x, to_normal.z))}
-
-	return {}
+	return _play.warp_at(self, local, opened)
 
 
 ## Where witch [param index] is at [param seconds], local to the level: {"at", "facing", "head",
@@ -407,37 +356,28 @@ func is_lift(room_id: String) -> bool:
 
 
 ## The car's top height, local to the level, at [param seconds] on the shared clock.
+# native-twin: GSSimLookAtMePlay.lift_top
 func lift_top(room_id: String, seconds: float) -> float:
-	var lift: Dictionary = lifts[room_id]
-	return float(lift["bottom"]) + (lift["cycle"] as GSFpsLiftCycle).fraction(seconds) * float(lift["rise"])
+	return _play.lift_top(self, room_id, seconds)
 
 
 ## Poses every car for [param seconds]; the same call on every end, so the cars agree to the bit.
+# native-twin: GSSimLookAtMePlay.stand
 func lift_pose(seconds: float) -> void:
-	for room_id: String in lifts:
-		var body := lifts[room_id]["body"] as Node3D
-		body.position.y = lift_top(room_id, seconds) - float(lifts[room_id]["size_y"]) * 0.5
-		var gate := lifts[room_id]["gate"] as Node3D
-		# Shut unless the car is at the head; open, it sinks out of the way (a body that moves, like the car).
-		gate.position.y = float(lifts[room_id]["gate_y"]) - (0.0 if not lift_gate_open(room_id, seconds) else 50.0)
+	_play.stand(self, seconds)
 
 
 ## Whether the head landing is open at [param seconds]: only while the car stands at the top. Otherwise a barrier shuts it.
+# native-twin: GSSimLookAtMePlay.lift_gate_open
 func lift_gate_open(room_id: String, seconds: float) -> bool:
-	return (lifts[room_id]["cycle"] as GSFpsLiftCycle).gate_open(seconds, true)
+	return _play.lift_gate_open(self, room_id, seconds)
 
 
 ## How far a rider at [param local] (feet, local to the level) goes up or down with a car between two instants:
 ## zero off a car's footprint or when the feet are not on its top. The game adds it before the move.
+# native-twin: GSSimLookAtMePlay.lift_carry
 func lift_carry(local: Vector3, from_seconds: float, to_seconds: float) -> float:
-	for room_id: String in lifts:
-		var lift: Dictionary = lifts[room_id]
-		var rect: Rect2 = lift["rect"]
-
-		if rect.has_point(Vector2(local.x, local.z)):
-			return (lift["cycle"] as GSFpsLiftCycle).carry(from_seconds, to_seconds, float(lift["bottom"]), float(lift["rise"]), local.y)
-
-	return 0.0
+	return _play.lift_carry(self, local, from_seconds, to_seconds)
 
 
 ## The middle of the car, at the floor height [param y] when [param head] is false or at the top stop when true.
