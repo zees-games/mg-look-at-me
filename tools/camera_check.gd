@@ -66,10 +66,10 @@ func _views_rule(game: LmGame) -> void:
 	_client.third_person = game.view_rules.toggled(_client.third_person)
 	_check(_client.third_person, "the view key goes to third person")
 	game.view_rules.force_view = GSPlayerViewRules.FIRST_ONLY
-	_client._place_camera()
+	_client._client_frame.look_at_me_camera(_client, 1)
 	_check(not _client.third_person, "mp_forceview 1 puts the camera back on the eye")
 	game.view_rules.force_view = GSPlayerViewRules.THIRD_ONLY
-	_client._place_camera()
+	_client._client_frame.look_at_me_camera(_client, 1)
 	_check(_client.third_person, "mp_forceview 2 holds third person")
 	game.view_rules.force_view = GSPlayerViewRules.ANY
 	_client.third_person = false
