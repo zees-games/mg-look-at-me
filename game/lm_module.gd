@@ -120,20 +120,6 @@ func _make_identity() -> Node:
 	return identity_layer
 
 
-## The Tab board's columns: the level each player is on, the furthest they have reached,
-## and whether they got out. Kept under the account (see [method _make_bridge]), which a
-## client cannot work out from a session, so they come from here.
-func _game_board_fields(session: Object) -> Dictionary:
-	var world := game as LmGame
-	var uid := str(session.call("uid")) if session != null and session.has_method("uid") else ""
-	if world == null or uid == "":
-		return {}
-	var who: LmPlayer = world.players.get(StringName("uid:%s" % uid))
-	if who == null:
-		return {}
-	return {"level": who.level, "best": who.best, "won": who.won}
-
-
 func _game_load() -> GSResult:
 	var world := game as LmGame
 

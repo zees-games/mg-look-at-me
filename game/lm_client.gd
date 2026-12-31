@@ -268,7 +268,7 @@ func _suspend_input(blocked: bool) -> void:
 
 
 ## The Tab board: everybody in the house, their level, furthest level and ping. Online the levels
-## are the server's (see [LmModule]'s `_game_board_fields`); offline, [method board_snapshot]'s.
+## are the server's (gs-sim's `port_gs_game/columns.rs`); offline, [method board_snapshot]'s.
 func _dress_board() -> void:
 	if board == null:
 		return
