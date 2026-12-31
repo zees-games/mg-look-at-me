@@ -196,19 +196,6 @@ func spook(key: StringName, amount: float) -> bool:
 
 
 
-func _physics_process(delta: float) -> void:
-	step(delta)
-
-
-## One tick, all of it in gs-sim: the lifts, everybody's walk, the doors, the witches, and whoever an event, a warp
-## or the way out is due for.
-func step(delta: float) -> void:
-	tick += 1
-
-	if _ticker != null:
-		_ticker.step(self, delta)
-
-
 func _put_back(player: LmPlayer) -> void:
 	var keep := player.holds.duplicate()
 	var keep_opened := player.opened.duplicate()

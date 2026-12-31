@@ -20,11 +20,6 @@ var _hud_holds := 0
 var _hud_holds_level: LmLevel = null
 
 
-func _physics_process(delta: float) -> void:
-	if _client_frame != null:
-		_client_frame.call(&"input_look_at_me", self, delta)  # perf-lint: allow dynamic_call the library is optional
-
-
 ## The server's flashlight and darkness numbers, once its HELLO has set the config.
 func _apply_light_config() -> void:
 	_env.ambient_light_energy = game.config.darkness_ambient
@@ -263,74 +258,3 @@ func _act(action: String, args: Dictionary = {}) -> void:
 		"say":
 			if chat != null:
 				chat.say_locally(str(args.get("text", "")))
-
-
-
-
-func _process(delta: float) -> void:
-	if touch != null:
-		touch.sync(_covered() or (platform != null and platform.is_input_blocked()))
-
-	if net != null and net.is_running():
-		net.interpolate_frame(-1.0)
-
-	if player == null:
-		return
-
-	# Your own player is drawn at the clock's render alpha, not the engine's fraction, which stood the
-	# eye still one frame and doubled it the next. Read by name both ways (older shells draw as before);
-	# null offline.
-	if player.controller != null:
-		player.controller.set(&"render_clock", net.clock if net != null and net.is_running() else null)
-
-	_place_camera()
-	fl.apply_state({"on": player.flashlight})
-	crowd.set_viewer(camera.global_position)
-
-	# Only the level you are on is drawn: the compatibility renderer caps lights, and the nearest were
-	# dropped with three levels' lamps in view. Bodies stay; only the drawing goes.
-	if game._look != null:
-		game._look.show_only(game.levels, player.level)
-
-	_draw_house(get_process_delta_time())
-
-	# Everybody in this house, their beams and their figures, gathered and placed in one call.
-	if _people != null:
-		var drawn: Array[Variant] = _people.people(game.players, player, crowd, third_person)
-		GSHumanoidFigureBatch.animate_all(drawn[1], drawn[2], drawn[3])
-
-	var level := game.level_of(player)
-
-	if level == null:
-		_step.text = "Joining…"
-		return
-
-	# The labels are rebuilt only when what they show changed, not every frame.
-	var step := game.step_of(player)
-	var last := game.last_level()
-	if player.level != _hud_level or last != _hud_last or step != _hud_step:
-		_hud_level = player.level
-		_hud_last = last
-		_hud_step = step
-		_step.text = STEP_FORMAT % [_hud_level, last, step]
-	var held_hash := player.holds.hash()
-	if held_hash != _hud_holds or level != _hud_holds_level:
-		_hud_holds = held_hash
-		_hud_holds_level = level
-		_holds.text = HOLDS_FORMAT % (", ".join(_hold_names(level)) if not player.holds.is_empty() else "nothing")
-	var target := game.target_of(player.player_key)
-	if target.is_empty():
-		prompt.clear()
-	else:
-		prompt.show_prompt(String(target["text"]), "" if touch != null else GSInputBinding.describe_action(USE_ACTION))
-	_meter_bar.value = player.meter
-	_hear_player(level)
-	_present(delta)
-	_meter_bar.visible = player.meter > 0.01
-	(_vignette.material as ShaderMaterial).set_shader_parameter("amount", player.meter * 0.85 if player.caught_left <= 0.0 else 1.0)
-
-	if _message_left > 0.0:
-		_message_left -= delta
-
-		if _message_left <= 0.0:
-			_message.text = ""

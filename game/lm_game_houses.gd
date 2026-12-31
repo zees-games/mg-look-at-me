@@ -1,4 +1,4 @@
-extends Node3D
+extends GSSimLmGame
 
 ## The house's state and its catalogue: the houses on offer, the content index and the rotation.
 

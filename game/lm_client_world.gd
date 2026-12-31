@@ -1,7 +1,9 @@
-extends Node3D
+extends GSSimLmClient
 
 ## The client's state and what it draws of the house: the witches, doors, events and scares.
 
+const Bindings := GSInputBinding
+const Figures := GSHumanoidFigureBatch
 const LmBindings := preload("lm_bindings.gd")
 const LmGame := preload("lm_game.gd")
 const LmSettings := preload("lm_settings.gd")
@@ -188,13 +190,6 @@ void fragment() {
 var mouse_capture_override: Variant = null
 
 
-## True while the load gate covers the screen or settles the body: no input, no round clock,
-## no catches. False without a gate (a suite that adopts without this node's `_ready`).
-func _covered() -> bool:
-	var gate := platform.gate if platform != null else null
-	return gate != null and is_instance_valid(gate) and not gate.is_open()
-
-
 ## Everything the sanity meter drives goes back to rest: audio layers, pending jump scare, demons,
 ## the gs-fx flash and shake. The HUD's meter and vignette follow `player.meter`, which the server
 ## resets with the player.
@@ -210,62 +205,6 @@ func rest_sanity() -> void:
 
 	if _flash_rect != null:
 		_flash_rect.color = Color(0, 0, 0, 0)
-
-
-## The house closes in as the meter rises: the fog thickens and goes faintly red, and the
-## flashlight stutters. Cheap, and all of it the client's own. The stutter is a flash, so
-## "allow flashes" off keeps the beam steady.
-func _dread(delta: float, caught: bool) -> void:
-	if _house != null:
-		var flashes := settings == null or settings.settings.get_bool(&"allow_flashes", true)
-		_house.dread(self, player, game.level_of(player), caught, flashes, delta)
-
-
-## Sound and effects, once a frame, after the camera is placed.
-func _present(delta: float) -> void:
-	# Scares, sounds and the stinger wait: the cover shows nothing and they would be spent.
-	if _covered():
-		return
-
-	var caught := player.caught_left > 0.0
-
-	# Dying, coming back and leaving the level each put the madness to rest: the heartbeat, the
-	# whispers, a jump scare half shown, the flash and the shake. Before the catch's own scream.
-	if caught != _was_caught or player.level != _rest_level:
-		rest_sanity()
-		_rest_level = player.level
-
-	if caught and not _was_caught:
-		if effects != null:
-			var _flashed := effects.flash(&"caught")
-			effects.shake_at(&"caught_jolt", camera.global_position)
-		if audio != null:
-			var _screamed := audio.scream()
-		_scare_left = SCARE_SECONDS
-		if _scare != null:
-			_scare.call(&"lunge")
-
-	_was_caught = caught
-	_scare_at(delta)
-
-	if scare_view != null:
-		var _told := scare_view.present(delta, scare_view_state())
-
-	_dread(delta, caught)
-
-	if audio != null:
-		# A caught player's meter is pinned at full for the length of the catch: no heartbeat.
-		audio.meter = 0.0 if caught else player.meter
-		audio.listen_from(camera.global_position)
-
-	if effects != null:
-		effects.viewer_position = camera.global_position
-		effects.viewer_forward = -camera.global_basis.z
-		effects.advance(delta)
-		# gs-fx computes the jolt and touches no camera; it is added here, after the camera
-		# is placed from the player, so it never feeds back into where the player looks.
-		camera.global_position += camera.global_basis * effects.shake.offset()
-		_flash_rect.color = effects.flash_colour
 
 
 ## The figure an avatar action plays on: that peer's player, or the local one offline.
@@ -298,14 +237,6 @@ func _hold_names(level: LmLevel) -> PackedStringArray:
 	return out
 
 
-## The camera on the drawn eye, or swept back from it in third person with gs-core's
-## [GSCameraProbe] (set 3.2 m back it sat inside walls). The server's `mp_forceview` applies here
-## every frame.
-func _place_camera() -> void:
-	if _client_frame != null:
-		_client_frame.call(&"look_at_me_camera", self, LmGame.LAYER_WORLD)  # perf-lint: allow dynamic_call the library is optional
-
-
 ## The camera fade, the first time the camera is placed.
 func _make_fade() -> GSCameraFade:
 	_fade = GSCameraFade.new()
@@ -319,14 +250,6 @@ func _make_fade() -> GSCameraFade:
 ## third-person camera and you.
 func _other_players() -> Array:
 	return _who.others(game.players, player) if _who != null else []
-
-
-## The house for one frame, in gs-sim: the doors a witch has open, as the server's, then each witch where the clock
-## puts her, her footfalls and hum, the stinger when one starts seeing you, the events and the lamps.
-# native-twin: GSSimLookAtMeTick.frame
-func _draw_house(delta: float) -> void:
-	if game._ticker != null:
-		game._ticker.frame(self, delta)
 
 
 ## Witch [param index] of [param level], made the first time she is drawn.
@@ -374,25 +297,12 @@ func _glimpse_at(level: LmLevel, event: Dictionary) -> void:
 		var _stung := audio.stinger()
 
 
-## The player's own footfalls, and the doors they open, heard. Both from what the world already
-## says (where the player is drawn, what they have opened), so offline and connected alike.
-func _hear_player(level: LmLevel) -> void:
-	if _people != null and audio != null and not _covered():
-		_people.hear(self, player, level)
-
-
-## The first moment of a catch: the witch that has you, in your face, arms up, with a shriek.
-## Drawn and heard here only; the catch itself is the server's.
-func _scare_at(delta: float) -> void:
-	if _scare == null:
-		_scare = LmWitch.new()
-		add_child(_scare)
-		_scare.call(&"build", 0.0, 0.0)
-		_scare.name = "Scare"
-		_scare.visible = false
-
-	if _house != null:
-		_house.scare(self, camera, delta)
+func _make_scare() -> void:
+	_scare = LmWitch.new()
+	add_child(_scare)
+	_scare.call(&"build", 0.0, 0.0)
+	_scare.name = "Scare"
+	_scare.visible = false
 
 
 func _build_scares() -> void:
