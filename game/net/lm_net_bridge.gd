@@ -42,11 +42,11 @@ func attach(p_game: Object, p_net: GSNetManager) -> GSResult:
 	game.set_physics_process(false)
 
 	if net.is_server:
-		game.said.connect(func(key: StringName, text: String) -> void: _tell_key(key, LmEvents.Kind.SAY, {"text": text}))
+		game.said.connect(_said)
 		for changed in [game.took, game.opened_door, game.event_fired]:
-			changed.connect(func(key: StringName, _what: String) -> void: _send_progress(key))
+			changed.connect(_progress_changed)
 		game.caught.connect(_send_progress)
-		game.level_done.connect(func(key: StringName, _n: int) -> void: _send_progress.call_deferred(key))
+		game.level_done.connect(_level_done)
 		game.player_left.connect(func(key: StringName) -> void: _broadcast(LmEvents.Kind.LEAVE, {"key": String(key)}))
 		# A new house: every client is sent it, as a joiner is, and their progress after.
 		game.house_changed.connect(func(_id: StringName) -> void:
@@ -317,21 +317,6 @@ static func _avatar_wire(avatar: GSAvatar) -> Dictionary:
 	return doc if JSON.stringify(doc).length() <= AVATAR_BYTES else {}
 
 
-func _send_progress(key: StringName) -> void:
-	var player: LmPlayer = game.players.get(key, null)
-
-	if player == null:
-		return
-
-	_tell_key(key, LmEvents.Kind.PROGRESS, {
-		"level": player.level, "best": player.best, "won": player.won, "holds": player.holds,
-		"opened": player.opened.keys(), "used": player.used.keys(), "taken": player.taken.keys(),
-		"fired": player.fired.keys(),
-	})
-
-
-
-
 func _on_request(message: GSNetMessage) -> void:
 	var ask := message as LmRequest
 
@@ -369,47 +354,6 @@ func _on_request(message: GSNetMessage) -> void:
 					_send_progress(key)
 				"say":
 					say_requested.emit(peer_id, StringName(str(args.get("channel", "all"))), str(args.get("text", "")))
-
-
-func notice(peer_id: int, text: String) -> void:
-	_tell(peer_id, LmEvents.Kind.SAY, {"text": text, "notice": true})
-
-
-func _broadcast(kind: int, data: Dictionary) -> void:
-	if data.is_empty():
-		return
-
-	for peer_id in _ready_peers.keys():
-		_tell(int(peer_id), kind, data)
-
-
-func _tell_key(key: StringName, kind: int, data: Dictionary) -> void:
-	var peer := peer_of(key)
-
-	if peer > 0 and _ready_peers.has(peer):
-		_tell(peer, kind, data)
-
-
-## One peer, never zero: `net.send(msg, 0)` is a broadcast in gs-net.
-func _tell(peer_id: int, kind: int, data: Dictionary) -> void:
-	if peer_id <= 0 or net == null:
-		return
-
-	if _house_out.has(peer_id) and kind != LmEvents.Kind.HELLO:
-		(_house_out[peer_id]["held"] as Array).append([kind, data])
-		return
-
-	_emit(peer_id, LmEvent.new(kind, LmEvents.write_json(data)))
-
-
-func _emit(peer_id: int, event: LmEvent) -> void:
-	net.send(event, peer_id)
-
-
-
-
-func send_chat(peer_id: int, wire: Dictionary) -> void:
-	_tell(peer_id, LmEvents.Kind.CHAT, wire)
 
 
 func describe() -> Dictionary:

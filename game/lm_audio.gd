@@ -1,4 +1,4 @@
-extends Node
+extends GSSimLmAudio
 
 const LmAmbience := preload("lm_ambience.gd")
 const LmPaths := preload("lm_paths.gd")
@@ -275,12 +275,6 @@ static func _limit_master() -> void:
 func listen_from(at: Vector3) -> void:
 	if manager != null:
 		manager.listener_position = at
-
-
-## The heartbeat, the house's bed, its far slams and its creaks: gs-sim's (`GSSimWitchAudio`).
-func _process(delta: float) -> void:
-	if _native != null:
-		_native.call(&"tick", self, delta)  # perf-lint: allow dynamic_call the library is optional
 
 
 ## Plays catalogue [param id] as the server asked (`LmEvents.Kind.SOUND`). An id the catalogue

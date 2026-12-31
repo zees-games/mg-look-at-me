@@ -149,13 +149,6 @@ func _ack_levels() -> void:
 	_ask(LmEvents.Ask.LEVELS, {"serial": _hello_serial, "got": _levels_got.size()})
 
 
-func _ask(kind: int, data: Dictionary) -> void:
-	if net == null or net.is_server:
-		return
-
-	net.send(LmRequest.new(kind, LmEvents.write_json(data)), 1)
-
-
 func _on_event(message: GSNetMessage) -> void:
 	var event := message as LmEvent
 
