@@ -133,7 +133,6 @@ game/lm_game_senses.gd::_open::hot_gdscript	9
 game/lm_game_senses.gd::_share::hot_gdscript	6
 game/lm_game_senses.gd::_unlock::hot_gdscript	5
 game/lm_game_senses.gd::_use::hot_gdscript	20
-game/lm_game_senses.gd::can_be_harmed::hot_gdscript	1
 game/lm_game_senses.gd::command::hot_gdscript	19
 game/lm_game_senses.gd::fire_events::hot_gdscript	27
 game/lm_game_senses.gd::interact::hot_gdscript	26
@@ -218,7 +217,6 @@ game/lm_progress.gd::_add::hot_gdscript	4
 game/lm_progress.gd::_begin::hot_gdscript	3
 game/lm_progress.gd::_publish_rank::hot_gdscript	3
 game/lm_progress.gd::_rule::hot_gdscript	8
-game/lm_progress.gd::_stats_key::hot_gdscript	1
 game/lm_progress.gd::boards::hot_gdscript	1
 game/lm_progress.gd::catalogue::hot_gdscript	13
 game/lm_progress.gd::leave::hot_gdscript	13
