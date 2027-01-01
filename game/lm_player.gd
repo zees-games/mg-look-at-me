@@ -4,7 +4,7 @@ extends CharacterBody3D
 ## flashlight, and what they carry and have done on this level. Progress is the player's own (everybody does
 ## every level themselves, so the server never has to end): holds, opened doors, used things, taken items.
 
-const FpsCommand := GSFpsCommand
+var FpsCommand: Variant = GSFpsCommand
 const LmConfig := preload("lm_config.gd")
 const LmFigure := preload("lm_figure.gd")
 const LmAvatars := preload("lm_avatars.gd")

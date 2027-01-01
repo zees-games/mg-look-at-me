@@ -2,8 +2,8 @@ extends GSSimLmClient
 
 ## The client's state and what it draws of the house: the witches, doors, events and scares.
 
-const Bindings := GSInputBinding
-const Figures := GSHumanoidFigureBatch
+var Bindings: Variant = GSInputBinding
+var Figures: Variant = GSHumanoidFigureBatch
 const LmBindings := preload("lm_bindings.gd")
 const LmGame := preload("lm_game.gd")
 const LmSettings := preload("lm_settings.gd")

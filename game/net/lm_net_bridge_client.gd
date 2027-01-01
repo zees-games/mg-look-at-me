@@ -11,8 +11,8 @@ var _lm_net: Object = LmSeatWire.net
 
 
 
-const Movement := GSFpsNetSync
-const FpsCommand := GSFpsCommand
+var Movement: Variant = GSFpsNetSync
+var FpsCommand: Variant = GSFpsCommand
 const LmEvent := preload("lm_event.gd")
 const LmEvents := preload("lm_events.gd")
 const LmNetCommand := preload("lm_net_command.gd")
