@@ -436,7 +436,7 @@ func _build_netcode() -> GSResult:
 	_listen_for_sounds()
 
 	if link.has_method("ping_ms"):
-		bridge.rtt_source = func() -> float: return float(maxi(0, int(link.call("ping_ms"))))
+		bridge.rtt_source = GSSimStatic.of(&"GSSimLinkRtt", &"heartbeat").bind(link)
 
 	if link.has_method("is_playing") and bool(link.call("is_playing")):
 		_say_ready()
