@@ -1,4 +1,7 @@
 {
   "format": 1,
-  "addons": {"gs_audio": 35}
+  "addons": {
+    "gs_audio": 43,
+    "gs_sim": 1129
+  }
 }
