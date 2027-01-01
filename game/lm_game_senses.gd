@@ -290,6 +290,7 @@ func command(key: StringName, text: String) -> String:
 
 ## Whether [param key] may be caught (the meter rising, a scare landing) now. True for anybody
 ## the gate does not know.
+# hot-script: hook a game may override it: asked only from spook, the watch asks GSSimLookAtMeHarmGate. Per-tick work here: WRITE IT IN RUST.
 func can_be_harmed(key: StringName) -> bool:
 	return not harm_gate.is_valid() or bool(harm_gate.call(key))
 

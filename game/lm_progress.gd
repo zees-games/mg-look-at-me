@@ -204,6 +204,7 @@ func note_session(key: StringName, session: GSClientSession) -> void:
 	_stats_keys[key] = [stats_feed.key_for(session), session.userid]
 
 
+# hot-script: rules runs on an event: level done, caught, won, left. Per-tick work here: WRITE IT IN RUST.
 func _stats_key(key: StringName) -> StringName:
 	return _stats_keys[key][0] if _stats_keys.has(key) else key
 
