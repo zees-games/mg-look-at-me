@@ -240,7 +240,7 @@ func _hold_names(level: LmLevel) -> PackedStringArray:
 func _make_fade() -> GSCameraFade:
 	_fade = GSCameraFade.new()
 	_fade.name = "Fade"
-	_fade.bodies_fn = GSSimSides.fade_bodies.bind(self)
+	_fade.bodies_fn = GSSimStatic.of(&"GSSimSides", &"fade_bodies").bind(self)
 	camera.add_child(_fade)
 	return _fade
 
