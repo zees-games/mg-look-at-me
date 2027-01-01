@@ -79,7 +79,7 @@ func _report_player_points(key: StringName, event: String) -> void:
 func _make_bridge() -> Node:
 	var made := LmNetBridge.new()
 	# A win and a level reached are kept under the account, so a reconnect is the same person.
-	made.key_fn = func(_peer_id: int, session_id: int) -> StringName:
+	made.key_fn = func(_peer_id: int, session_id: int) -> StringName:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		var session: GSClientSession = server.session_by_userid(session_id) if server != null else null
 		var uid: String = session.uid() if session != null else ""
 		var key := StringName("uid:%s" % uid) if uid != "" else &""
@@ -239,7 +239,7 @@ func _bind_config(world: LmGame) -> GSResult:
 	workbench.name = "Workbench"
 	workbench.dedicated = DisplayServer.get_name() == "headless"
 	workbench.listen_host_fn = func() -> bool: return DisplayServer.get_name() != "headless"
-	workbench.permit_fn = func(actor: Variant, flag: String) -> bool:
+	workbench.permit_fn = func(actor: Variant, flag: String) -> bool:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		return server != null and server.admins != null and actor is String \
 			and bool(server.admins.uid_has_permission(actor, flag))
 	for set: GSProfileSet in binder.profile_sets():
@@ -354,7 +354,7 @@ func _build_vote(world: LmGame) -> void:
 	vote.name = "HouseVote"
 	vote.commands_spec_fn = world.rotation_commands
 	vote.house_minutes = world.config.house_minutes
-	vote.maps_fn = func() -> Array:
+	vote.maps_fn = func() -> Array:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		return world.rotating_houses()
 	vote.apply_fn = func(id: StringName) -> GSResult:
 		return world.change_house(id)
@@ -369,12 +369,12 @@ func _build_vote(world: LmGame) -> void:
 			var _said: Variant = chat.call("announce", line, LmServices.CH_ALL)
 		elif server != null:
 			server.broadcast_message(line)
-	vote.is_admin_fn = func(voter: StringName) -> bool:
+	vote.is_admin_fn = func(voter: StringName) -> bool:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		var session: GSClientSession = server.session_by_userid(String(voter).to_int()) if server != null else null
 		return session != null and session.has_permission(GSAdminFlags.CHANGEMAP)
 	# Who a voter is: the ballot draws their avatar, and gs-vote's chat lines ("Alice
 	# nominated The Asylum.") name them with it. Unset, both fell back to the userid.
-	vote.people_fn = func(voter: StringName) -> Dictionary:
+	vote.people_fn = func(voter: StringName) -> Dictionary:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		var session: GSClientSession = server.session_by_userid(String(voter).to_int()) if server != null else null
 
 		if session == null:

@@ -152,8 +152,8 @@ func setup(world: LmGame, directory: String, report: bool) -> GSResult:
 		{"stat": String(WINS), "weight": 5.0},
 		{"stat": String(CATCHES), "weight": -0.05},
 	]
-	rank.record_fn = func(who: Variant, stat: StringName, value: float) -> void: record(StringName(str(who)), stat, value)
-	rank.key_fn = func(who: Variant) -> StringName: return _stats_key(StringName(str(who)))
+	rank.record_fn = func(who: Variant, stat: StringName, value: float) -> void: record(StringName(str(who)), stat, value)  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
+	rank.key_fn = func(who: Variant) -> StringName: return _stats_key(StringName(str(who)))  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 
 	game.level_done.connect(func(key: StringName, n: int) -> void:
 		record(key, LEVELS_DONE)

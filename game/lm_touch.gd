@@ -71,7 +71,7 @@ func _setup(host: Control, sampler: GSFpsSampler, menu_fn: Callable) -> void:
 	controls.name = "TouchControls"
 	controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if menu_fn.is_valid():
-		controls.ignore_fn = func(at: Vector2) -> bool:
+		controls.ignore_fn = func(at: Vector2) -> bool:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 			var menu_button := menu_fn.call() as Button
 			return menu_button != null and menu_button.is_visible_in_tree() and menu_button.get_global_rect().has_point(at)
 	controls.setup(sampler, overlay_layout())
