@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://game/lm_client.gd" id="1"]
 
-[node name="LookAtMe" type="Node3D"]
+[node name="LookAtMe" type="GSSimLmClient"]
 script = ExtResource("1")
