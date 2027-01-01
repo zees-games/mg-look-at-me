@@ -358,17 +358,7 @@ func _build_vote(world: LmGame) -> void:
 		return world.rotating_houses()
 	vote.apply_fn = func(id: StringName) -> GSResult:
 		return world.change_house(id)
-	vote.voters_fn = func() -> Array:
-		var out: Array = []
-
-		for key: StringName in world.players:
-			var peer: int = bridge.call("peer_of", key) if bridge != null else 0
-			var session: GSClientSession = server.session_of(peer) if server != null and peer > 0 else null
-
-			if session != null:
-				out.append(StringName(str(session.userid)))
-
-		return out
+	vote.voters_fn = GSSimStatic.of(&"GSSimVoteTick", &"keyed_at").bind(get_instance_id())
 	# Through this game's chat router, not gs-server's system chat: a routed line keeps the channel and colour
 	# every other line has, and reaches a client whose shell is older than gs-game's GSGameChatClient.
 	# smash and the other minigames announce the same way.
